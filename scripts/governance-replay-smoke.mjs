@@ -11,6 +11,10 @@ const temp = mkdtempSync(join(tmpdir(), "governance-entry-001-"));
 try {
   const files = importEntry();
   assert.deepEqual(importEntry(), files);
+  const final = JSON.parse(files.get("final-answer.json"));
+  assert.equal(final.run, 24);
+  assert.equal(final.rankReceipts, 8);
+  assert.equal(final.entrySha256, "4b0494cc0e98fd63925810c4cd6e8377a7201bd86d174892e6b80a3f9b051b78");
   const page = files.get("replay.html");
   assert.equal((page.match(/id="run-\d+"/g) || []).length, 11);
   assert.equal((page.match(/id="action-\d+"/g) || []).length, 5);

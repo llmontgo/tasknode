@@ -64,6 +64,14 @@ export function importEntry(directory = fixture) {
   const page = renderDecision(runs, JSON.parse(files.get("entry-import.json")), JSON.parse(files.get("task-snapshots.json")));
   files.set("check_archive.py", readFileSync(new URL("check_archive.py", fixture)));
   files.set("replay.html", page);
+  const final = runs.at(-1);
+  files.set("final-answer.json", JSON.stringify({
+    run: final.seq,
+    answer: final.answer,
+    model: final.model,
+    rankReceipts: final.ranks_answered,
+    entrySha256: final.entry_sha256,
+  }));
   return files;
 }
 

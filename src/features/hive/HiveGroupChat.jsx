@@ -7,6 +7,7 @@ import { deriveNostrMessagingIdentity } from "../messages/nostr-messages";
 import { ComposerSendButton } from "../chat/ComposerSendButton.jsx";
 import { ProfilePortrait } from "../profile/ProfilePortrait.jsx";
 import { createHiveGroupEvent, hiveEventReplyId, hiveMentions, HIVE_MESSAGE_MAX, mergeHiveGroupMessages, validateHiveGroupEvent } from "../../../shared/hive-group.js";
+import { GovernanceReplay } from "./GovernanceReplay.jsx";
 import "./hive-navigation.css";
 import "./hive-group.css";
 
@@ -186,6 +187,7 @@ function HiveGroupRoom({ accountId, walletSecret, onWalletUnlock, onOpenMessages
       <button className="hgc-button" aria-expanded={showMembers} onClick={() => setShowMembers(value => !value)} type="button"><Users size={16} /><span>{members.filter(member => !member.bot).length} members</span></button>
     </header>
     <section className="hgc-conversation" aria-label="Hive group chat">
+      {import.meta.env.GOVERNANCE_REPLAY && <GovernanceReplay />}
       <div className="hgc-transcript" ref={scroll} onScroll={() => { const node = scroll.current; nearBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 100; }} role="log" aria-label="Group messages" aria-live="polite" aria-relevant="additions">
         {!data && !syncError && <p className="hgc-muted">Connecting to Hive…</p>}
         {messages.map(message => {

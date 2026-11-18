@@ -1381,6 +1381,9 @@ export function App() {
               />
             </Suspense>
           )}
+          {view === "docs" && import.meta.env.GOVERNANCE_REPLAY && (
+            <p><a href="/governance/entry-001/replay.html">Layer 1 Information Packet · November 9 governance decision</a></p>
+          )}
           {view === "docs" && (
             <Suspense fallback={<StatusBanner>Loading docs</StatusBanner>}>
               <DocsLibraryView

@@ -1,9 +1,14 @@
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
 
+import { governanceReplay } from "./scripts/governance-replay.mjs";
+
+const replayEnabled = process.env.TASKNODE_GOVERNANCE_REPLAY === "1";
 const apiOrigin = process.env.TASKNODE_API_ORIGIN || "http://127.0.0.1:8080";
 
 export default defineConfig({
+  plugins: replayEnabled ? [governanceReplay()] : [],
+  define: { "import.meta.env.GOVERNANCE_REPLAY": JSON.stringify(replayEnabled) },
   // Shared Context helpers use the native browser parser. Node uses parse5.
   resolve: {
     alias: { "./html-tree.js": fileURLToPath(new URL("./shared/html-tree.browser.js", import.meta.url)) },

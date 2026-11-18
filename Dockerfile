@@ -9,6 +9,7 @@ FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+ARG TASKNODE_GOVERNANCE_REPLAY=0
 RUN npm run build \
     && node scripts/build-runtime-tree.mjs \
       --entry server/index.js \

@@ -1,0 +1,77 @@
+[
+  {
+    "source": "https://tasknode.postfiat.org/api/hive/task-detail?taskId=task_8ff1d15d0b9af6e637ab41b5d0d9f8f5",
+    "observedAt": "2026-11-18T19:11:10+00:00",
+    "id": "task_8ff1d15d0b9af6e637ab41b5d0d9f8f5",
+    "title": "Publish Merged AI Governance Replay Sprint Plan",
+    "board": "board_ai_l1_governance",
+    "state": "refused",
+    "createdAt": "2026-11-06T18:20:51.235Z",
+    "updatedAt": "2026-11-13T18:27:50.158Z",
+    "timeline": [
+      {
+        "action": "pf.task.offer.v1",
+        "label": "Task offered",
+        "time": "2026-11-06T18:20:51.235Z",
+        "txHash": "offchain:evt_87f23280bd8fe82bc9b3238f",
+        "cid": "postgres:evt_87f23280bd8fe82bc9b3238f"
+      }
+    ],
+    "actionLink": null
+  },
+  {
+    "source": "https://tasknode.postfiat.org/api/hive/task-detail?taskId=task_8d1a559510764fec931296d6d78a5faf",
+    "observedAt": "2026-11-18T19:11:10+00:00",
+    "id": "task_8d1a559510764fec931296d6d78a5faf",
+    "title": "Land One Merged Pull Request Fixing a Governance Repo Defect",
+    "board": "board_ai_l1_governance",
+    "state": "rewarded",
+    "createdAt": "2026-10-16T13:35:34.231Z",
+    "updatedAt": "2026-10-17T22:11:06.041Z",
+    "timeline": [
+      {
+        "action": "pf.task.offer.v1",
+        "label": "Task offered",
+        "time": "2026-10-16T13:35:34.231Z",
+        "txHash": "offchain:evt_84d0f275434258afb8611d89",
+        "cid": "postgres:evt_84d0f275434258afb8611d89"
+      },
+      {
+        "action": "pf.task.update.v1",
+        "label": "Task accepted",
+        "time": "2026-10-16T18:55:07.441Z",
+        "txHash": "offchain:task_evt_4771f7ed-0b4e-434d-8c45-8bf7dfc9fe5e",
+        "cid": "postgres:task_evt_4771f7ed-0b4e-434d-8c45-8bf7dfc9fe5e"
+      },
+      {
+        "action": "pf.task.submission.v1",
+        "label": "Evidence submitted",
+        "time": "2026-10-17T21:53:24.493Z",
+        "txHash": "offchain:task_evt_1c4d98c6-523a-45c6-a630-fcea288494c0",
+        "cid": "postgres:task_evt_1c4d98c6-523a-45c6-a630-fcea288494c0"
+      },
+      {
+        "action": "pf.task.update.v1",
+        "label": "Verification requested",
+        "time": "2026-10-17T21:56:05.405Z",
+        "txHash": "offchain:evt_84c4e548cf856dfbd5462ebd",
+        "cid": "postgres:evt_84c4e548cf856dfbd5462ebd"
+      },
+      {
+        "action": "pf.task.verification_response.v1",
+        "label": "Verification response submitted",
+        "time": "2026-10-17T22:08:51.623Z",
+        "txHash": "offchain:task_evt_90c71ec1-2294-4f39-8fed-9ae36d051149",
+        "cid": "postgres:task_evt_90c71ec1-2294-4f39-8fed-9ae36d051149"
+      },
+      {
+        "action": "pf.reward.v1",
+        "label": "Reward outcome",
+        "time": "2026-10-17T22:11:06.011Z",
+        "txHash": "64703E87CDB3367405A98DEB1780148A0C449B017D599DBAFA09904126DB8953",
+        "cid": "QmX9jvxWrpDKNcfjxF49NKKj11dMj1GaMZTda8FUCRhZx7"
+      }
+    ],
+    "actionLink": null
+  }
+]

@@ -1,0 +1,44 @@
+{
+  "decisionBody": {
+    "schema": "entry-001-editorial-import-v1",
+    "entry": "001",
+    "sourceCommit": "a6da801acd369f7b344e5952c494afacf307a384",
+    "sourceBlobSha256": "d8f17db2d610b6a3207c6c3135c9fbedd90e393b92af9a584c2a7bd124ee65ac",
+    "sourceRuns": [
+      15,
+      24
+    ],
+    "archivedHead": "4b0494cc0e98fd63925810c4cd6e8377a7201bd86d174892e6b80a3f9b051b78",
+    "archiveSha256": "f4bcc63566ec86fa4ae61849da99d8d7bddc5eafe0aede3fb7aa227a3a5b7474",
+    "editorialActions": [
+      {
+        "position": 1,
+        "textMarkdown": "**Set investor communication on Layer 1 sequencing and the Base token.** Confirm with counsel how the Base ERC-20 representation of PFT relates to investor token rights, then share the sequencing with investors in writing."
+      },
+      {
+        "position": 2,
+        "textMarkdown": "**Evaluate Layer 1 engineering requirements and timelines per the above.** Scope the Layer 1 and NAVCoin work the sequencing depends on: six-validator devnet stability, ML-DSA-65, Asset-Orchard swaps, SP1 NAV proofs, the replay log, wallet and recovery, the private swap path and audits. Sequence the rest of the roadmap behind it."
+      },
+      {
+        "position": 3,
+        "textMarkdown": "**Launch one measurable GoodAlexander conversion loop.** Trade ideas with affiliate and referral links plus a NAVCoin waitlist, tracked from click to funded account to waitlist conversion."
+      },
+      {
+        "position": 4,
+        "textMarkdown": "**Stand up a single metrics dashboard.** One place for conversion, product and financial metrics, with engineering milestones set on a 30 to 60 day cadence."
+      },
+      {
+        "position": 5,
+        "textMarkdown": "**Gate token generation on readiness.** Eight weeks of dashboard metrics, a measured demand loop for PFT, a NAVCoin swap path with measured volume and fees, completed audits, and a legal opinion with a distribution plan. Late Q1 2027 holds when the gates are met."
+      }
+    ]
+  },
+  "decisionSha256": "bcbe1b62f7371d375cfdb002c4aa56aaea9d29704688f9f295bfb18831aca6e9",
+  "actionIds": [
+    "bcbe1b62f7371d375cfdb002c4aa56aaea9d29704688f9f295bfb18831aca6e9/1",
+    "bcbe1b62f7371d375cfdb002c4aa56aaea9d29704688f9f295bfb18831aca6e9/2",
+    "bcbe1b62f7371d375cfdb002c4aa56aaea9d29704688f9f295bfb18831aca6e9/3",
+    "bcbe1b62f7371d375cfdb002c4aa56aaea9d29704688f9f295bfb18831aca6e9/4",
+    "bcbe1b62f7371d375cfdb002c4aa56aaea9d29704688f9f295bfb18831aca6e9/5"
+  ]
+}

@@ -73,10 +73,7 @@ export function createInMemoryGovernanceRunsStore() {
 
     async listRuns({ limit = 30 } = {}) {
       return [...runs.values()]
-        .sort(
-          (a, b) =>
-            Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0),
-        )
+        .sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0))
         .slice(0, limit);
     },
 
@@ -112,10 +109,7 @@ export function createInMemoryGovernanceRunsStore() {
       return next;
     },
 
-    async requestStopRun(
-      runId,
-      { reason = "operator_stop", actor = "goodalexander" } = {},
-    ) {
+    async requestStopRun(runId, { reason = "operator_stop", actor = "goodalexander" } = {}) {
       const cur = runs.get(runId);
       if (!cur) return null;
       if (cur.stop_requested_at) {
@@ -252,9 +246,7 @@ export function createInMemoryGovernanceRunsStore() {
       let total = 0;
       for (const r of runs.values()) {
         if (Date.parse(r.created_at || 0) >= cutoff) {
-          total += Number(
-            r.billing_json?.final_charge_usd ?? r.spend_ceiling_usd ?? 0,
-          );
+          total += Number(r.billing_json?.final_charge_usd ?? r.spend_ceiling_usd ?? 0);
         }
       }
       return Number(total.toFixed(2));
@@ -266,10 +258,9 @@ export function createPostgresGovernanceRunsStore() {
   return {
     async createOrGetRun(record, initialEvent) {
       return transactionCommand(async () => {
-        const existing = await query(
-          "SELECT * FROM hive_governance_runs WHERE idempotency_key = $1",
-          [record.idempotency_key],
-        );
+        const existing = await query("SELECT * FROM hive_governance_runs WHERE idempotency_key = $1", [
+          record.idempotency_key,
+        ]);
         if (existing.rows[0]) {
           return { created: false, run: parseRow(existing.rows[0]) };
         }
@@ -319,7 +310,7 @@ export function createPostgresGovernanceRunsStore() {
             JSON.stringify(record.host_tokens_sha256 || {}),
             record.prev_entry_sha256 || "",
             record.public_reason || "",
-          ],
+          ]
         );
         const created = parseRow(res.rows[0]);
         if (initialEvent) {
@@ -332,7 +323,7 @@ export function createPostgresGovernanceRunsStore() {
               initialEvent.state || created.state,
               initialEvent.summary || "Run requested",
               JSON.stringify(initialEvent.payload || {}),
-            ],
+            ]
           );
         }
         return { created: true, run: created };
@@ -340,50 +331,36 @@ export function createPostgresGovernanceRunsStore() {
     },
 
     async getRun(runId) {
-      const res = await query(
-        "SELECT * FROM hive_governance_runs WHERE run_id = $1",
-        [runId],
-      );
+      const res = await query("SELECT * FROM hive_governance_runs WHERE run_id = $1", [runId]);
       return parseRow(res.rows[0] || null);
     },
 
     async listRuns({ limit = 30 } = {}) {
-      const res = await query(
-        "SELECT * FROM hive_governance_runs ORDER BY created_at DESC LIMIT $1",
-        [limit],
-      );
+      const res = await query("SELECT * FROM hive_governance_runs ORDER BY created_at DESC LIMIT $1", [limit]);
       return res.rows.map(parseRow);
     },
 
     async listRunEvents(runId) {
       const res = await query(
         "SELECT id, run_id, seq, state, summary, payload_json, created_at FROM hive_governance_run_events WHERE run_id = $1 ORDER BY seq ASC",
-        [runId],
+        [runId]
       );
       return res.rows;
     },
 
     async appendRunEvent(runId, { state, summary, payload = {} }) {
       return transactionCommand(async () => {
-        await query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
-          `gov-run-ev:${runId}`,
-        ]);
+        await query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`gov-run-ev:${runId}`]);
         const seqRes = await query(
           "SELECT COALESCE(MAX(seq), 0) + 1 AS next_seq FROM hive_governance_run_events WHERE run_id = $1",
-          [runId],
+          [runId]
         );
         const seq = Number(seqRes.rows[0]?.next_seq || 1);
         const res = await query(
           `INSERT INTO hive_governance_run_events(run_id, seq, state, summary, payload_json)
            VALUES ($1, $2, $3, $4, $5::jsonb)
            RETURNING id, run_id, seq, state, summary, payload_json, created_at`,
-          [
-            runId,
-            seq,
-            String(state || ""),
-            String(summary || ""),
-            JSON.stringify(payload || {}),
-          ],
+          [runId, seq, String(state || ""), String(summary || ""), JSON.stringify(payload || {})]
         );
         return res.rows[0];
       });
@@ -410,48 +387,32 @@ export function createPostgresGovernanceRunsStore() {
         "public_reason",
         "deadline_at",
       ];
-      const jsonCols = new Set([
-        "hosts_json",
-        "receipts_json",
-        "verification_json",
-        "billing_json",
-      ]);
+      const jsonCols = new Set(["hosts_json", "receipts_json", "verification_json", "billing_json"]);
       const sets = [];
       const values = [runId];
       for (const key of allowed) {
         if (!(key in patch)) continue;
-        values.push(
-          jsonCols.has(key) ? JSON.stringify(patch[key] ?? {}) : patch[key],
-        );
-        sets.push(
-          `${key} = $${values.length}${jsonCols.has(key) ? "::jsonb" : ""}`,
-        );
+        values.push(jsonCols.has(key) ? JSON.stringify(patch[key] ?? {}) : patch[key]);
+        sets.push(`${key} = $${values.length}${jsonCols.has(key) ? "::jsonb" : ""}`);
       }
       if (!sets.length) return this.getRun(runId);
       sets.push("updated_at = now()");
       const res = await query(
         `UPDATE hive_governance_runs SET ${sets.join(", ")} WHERE run_id = $1 RETURNING *`,
-        values,
+        values
       );
       return parseRow(res.rows[0] || null);
     },
 
-    async requestStopRun(
-      runId,
-      { reason = "operator_stop", actor = "goodalexander" } = {},
-    ) {
+    async requestStopRun(runId, { reason = "operator_stop", actor = "goodalexander" } = {}) {
       return transactionCommand(async () => {
-        const res = await query(
-          "SELECT * FROM hive_governance_runs WHERE run_id = $1 FOR UPDATE",
-          [runId],
-        );
+        const res = await query("SELECT * FROM hive_governance_runs WHERE run_id = $1 FOR UPDATE", [runId]);
         const cur = parseRow(res.rows[0] || null);
         if (!cur) return null;
         if (cur.stop_requested_at) {
           return { alreadyStopped: true, run: cur };
         }
-        const nextOutcome =
-          cur.outcome === "pending" ? "cancelled" : cur.outcome;
+        const nextOutcome = cur.outcome === "pending" ? "cancelled" : cur.outcome;
         const nextState = cur.state === "released" ? "released" : "stopping";
         const updatedRes = await query(
           `UPDATE hive_governance_runs
@@ -463,11 +424,11 @@ export function createPostgresGovernanceRunsStore() {
                updated_at = now()
            WHERE run_id = $1
            RETURNING *`,
-          [runId, nextState, nextOutcome, reason, `Stop requested by ${actor}`],
+          [runId, nextState, nextOutcome, reason, `Stop requested by ${actor}`]
         );
         const seqRes = await query(
           "SELECT COALESCE(MAX(seq), 0) + 1 AS next_seq FROM hive_governance_run_events WHERE run_id = $1",
-          [runId],
+          [runId]
         );
         await query(
           `INSERT INTO hive_governance_run_events(run_id, seq, state, summary, payload_json)
@@ -478,7 +439,7 @@ export function createPostgresGovernanceRunsStore() {
             nextState,
             `Stop requested by ${actor}`,
             JSON.stringify({ reason, actor }),
-          ],
+          ]
         );
         return { alreadyStopped: false, run: parseRow(updatedRes.rows[0]) };
       });
@@ -486,7 +447,7 @@ export function createPostgresGovernanceRunsStore() {
 
     async listRunsNeedingReconciliation() {
       const res = await query(
-        "SELECT * FROM hive_governance_runs WHERE state <> 'released' ORDER BY created_at ASC LIMIT 20",
+        "SELECT * FROM hive_governance_runs WHERE state <> 'released' ORDER BY created_at ASC LIMIT 20"
       );
       return res.rows.map(parseRow);
     },
@@ -600,9 +561,7 @@ export function createPostgresGovernanceRunsStore() {
       const res = await query(
         "SELECT entry_sha256 FROM hive_governance_runs WHERE outcome = 'verified' AND entry_sha256 <> '' ORDER BY updated_at DESC LIMIT 1",
       );
-      return (
-        res.rows[0]?.entry_sha256 || GOVERNANCE_ENTRY_001.head_entry_sha256
-      );
+      return res.rows[0]?.entry_sha256 || GOVERNANCE_ENTRY_001.head_entry_sha256;
     },
 
     async getRolling30DayReservedUsd() {
@@ -611,7 +570,7 @@ export function createPostgresGovernanceRunsStore() {
            COALESCE((billing_json->>'final_charge_usd')::numeric, spend_ceiling_usd)
          ), 0) AS total
          FROM hive_governance_runs
-         WHERE created_at >= now() - interval '30 days'`,
+         WHERE created_at >= now() - interval '30 days'`
       );
       return Number(Number(res.rows[0]?.total || 0).toFixed(2));
     },
@@ -621,7 +580,6 @@ export function createPostgresGovernanceRunsStore() {
 let cachedDefaultStore = null;
 export function getDefaultGovernanceRunsStore() {
   if (databaseEnabled()) return createPostgresGovernanceRunsStore();
-  if (!cachedDefaultStore)
-    cachedDefaultStore = createInMemoryGovernanceRunsStore();
+  if (!cachedDefaultStore) cachedDefaultStore = createInMemoryGovernanceRunsStore();
   return cachedDefaultStore;
 }

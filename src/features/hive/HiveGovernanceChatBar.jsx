@@ -28,10 +28,7 @@ function activeHeadline(run) {
     return "Starting the two GPU servers. This takes about 15 minutes, once.";
   if (run.state === "ready")
     return `The GPU servers are up and waiting (${rate}). Tag @governance to ask the next question.`;
-  if (run.state === "running" || run.state === "verifying")
-    return run.outcome === "verified" || Number(run.hosts_active || 0) === 2
-      ? "Working on your question on both servers…"
-      : "Starting the two GPU servers…";
+  if (run.state === "running" || run.state === "verifying") return "Working on your question on both servers…";
   if (run.state === "stopping" || run.state === "releasing")
     return "Shutting down the GPU servers…";
   return "";
@@ -45,11 +42,7 @@ function stateLabel(run) {
   return "starting";
 }
 
-export function HiveGovernanceChatBar({
-  accountId,
-  refreshSignal = 0,
-  onNavigateGovernance,
-}) {
+export function HiveGovernanceChatBar({ accountId, refreshSignal = 0, onNavigateGovernance }) {
   const [runs, setRuns] = useState([]);
   const [canManage, setCanManage] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -57,9 +50,7 @@ export function HiveGovernanceChatBar({
 
   const loadRuns = useCallback(async () => {
     try {
-      const res = await requestJson("/api/hive/governance/runs", {
-        signal: AbortSignal.timeout(15_000),
-      });
+      const res = await requestJson("/api/hive/governance/runs", { signal: AbortSignal.timeout(15_000) });
       if (!res.ok || !res.body?.ok) return;
       setRuns(res.body.runs || []);
       setCanManage(Boolean(res.body.canManage));
@@ -83,10 +74,7 @@ export function HiveGovernanceChatBar({
     };
   }, [refreshSignal, loadRuns]);
 
-  const activeRun = useMemo(
-    () => runs.find((r) => ACTIVE_RUN_STATES.has(r.state)) || null,
-    [runs],
-  );
+  const activeRun = useMemo(() => runs.find((r) => ACTIVE_RUN_STATES.has(r.state)) || null, [runs]);
 
   useEffect(() => {
     if (!activeRun) return undefined;
@@ -101,19 +89,14 @@ export function HiveGovernanceChatBar({
     setStopping(true);
     setError("");
     try {
-      const res = await requestJson(
-        `/api/hive/governance/runs/${encodeURIComponent(runId)}/stop`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ reason: "operator_stop" }),
-          signal: AbortSignal.timeout(30_000),
-        },
-      );
+      const res = await requestJson(`/api/hive/governance/runs/${encodeURIComponent(runId)}/stop`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason: "operator_stop" }),
+        signal: AbortSignal.timeout(30_000),
+      });
       if (!res.ok || !res.body?.ok) {
-        throw new Error(
-          res.body?.message || res.body?.error || "Could not stop GPU run.",
-        );
+        throw new Error(res.body?.message || res.body?.error || "Could not stop GPU run.");
       }
       await loadRuns();
     } catch (err) {
@@ -126,10 +109,7 @@ export function HiveGovernanceChatBar({
   if (!activeRun) return null;
 
   return (
-    <article
-      className="hgc-message hgc-bot-message hgc-gov-live-msg"
-      aria-live="polite"
-    >
+    <article className="hgc-message hgc-bot-message hgc-gov-live-msg" aria-live="polite">
       <span className="hgc-gov-avatar" aria-hidden="true">
         <Landmark size={18} />
       </span>
@@ -143,11 +123,7 @@ export function HiveGovernanceChatBar({
           </span>
         </div>
         <p className="hgc-message-text">{activeHeadline(activeRun)}</p>
-        {error && (
-          <p className="hgc-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <p className="hgc-error" role="alert">{error}</p>}
         <div className="hgc-gov-inline-actions">
           <button
             className="hgc-button"

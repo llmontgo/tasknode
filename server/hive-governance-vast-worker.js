@@ -32,9 +32,7 @@ export function clearLaunchHostTokens(runId) {
 
 function ownedLabelsForRun(run) {
   const hosts = run.hosts_json || {};
-  return ROLES.map(
-    (role) => hosts?.[role]?.label || `postfiat-gov-${run.run_id}-${role}`,
-  );
+  return ROLES.map((role) => hosts?.[role]?.label || `postfiat-gov-${run.run_id}-${role}`);
 }
 
 function shouldTeardown(run, nowMs = Date.now()) {
@@ -51,13 +49,12 @@ export async function reconcileGovernanceVastRun(
     store = getDefaultGovernanceRunsStore(),
     env = process.env,
     fetchImpl = fetch,
-    callbackBaseUrl = env.TASKNODE_PUBLIC_BASE_URL ||
-      "https://tasknode.postfiat.org",
+    callbackBaseUrl = env.TASKNODE_PUBLIC_BASE_URL || "https://tasknode.postfiat.org",
     launchTokens = null,
     postToHiveChat = postGovernanceMessageToHiveChat,
     now = () => Date.now(),
     logger = console,
-  } = {},
+  } = {}
 ) {
   if (!run || run.state === "released") return run;
   if (!isVastGovernanceConfigured(env)) return run;
@@ -79,11 +76,7 @@ export async function reconcileGovernanceVastRun(
         try {
           await destroyVastInstance(inst.id, { env, fetchImpl });
         } catch (err) {
-          logger.warn?.("governance_vast_destroy_retry", {
-            runId: run.run_id,
-            instanceId: inst.id,
-            error: err?.message,
-          });
+          logger.warn?.("governance_vast_destroy_retry", { runId: run.run_id, instanceId: inst.id, error: err?.message });
         }
       }
       for (const role of ROLES) {
@@ -120,29 +113,15 @@ export async function reconcileGovernanceVastRun(
       hosts[role].released = true;
       hosts[role].stage = "released";
     }
-    const elapsedHours = Math.max(
-      0,
-      (nowMs - Date.parse(run.created_at || nowMs)) / 3_600_000,
-    );
-    const leasedHosts = ROLES.filter(
-      (role) => hosts[role].leased || hosts[role].instance_id,
-    ).length;
+    const elapsedHours = Math.max(0, (nowMs - Date.parse(run.created_at || nowMs)) / 3_600_000);
+    const leasedHosts = ROLES.filter((role) => hosts[role].leased || hosts[role].instance_id).length;
     const estUsd =
-      leasedHosts > 0
-        ? Number(
-            (
-              Number(run.quoted_hourly_usd || 0) *
-              (leasedHosts / 2) *
-              elapsedHours
-            ).toFixed(2),
-          )
-        : 0;
+      leasedHosts > 0 ? Number((Number(run.quoted_hourly_usd || 0) * (leasedHosts / 2) * elapsedHours).toFixed(2)) : 0;
     const billing = {
       ...(run.billing_json || {}),
       elapsed_minutes: Number((elapsedHours * 60).toFixed(1)),
       estimated_charge_usd: estUsd,
-      final_charge_status:
-        leasedHosts > 0 ? "pending_vast_invoice" : "zero_hosts_rented",
+      final_charge_status: leasedHosts > 0 ? "pending_vast_invoice" : "zero_hosts_rented",
       confirmed_absent_at_utc: new Date(nowMs).toISOString(),
     };
     const finalOutcome = run.outcome === "pending" ? "cancelled" : run.outcome;
@@ -168,10 +147,7 @@ export async function reconcileGovernanceVastRun(
         content: `🏛️ @governance\n\nThe GPU servers are shut down. Nothing is still being billed. Estimated cost of this session: $${estUsd.toFixed(2)}.`,
         env,
       }).catch((err) => {
-        logger.warn?.("governance_release_chat_post_failed", {
-          runId: run.run_id,
-          error: err?.message,
-        });
+        logger.warn?.("governance_release_chat_post_failed", { runId: run.run_id, error: err?.message });
       });
     }
     return released;
@@ -199,18 +175,10 @@ export async function reconcileGovernanceVastRun(
       // Re-check stop flag before creating any paid instance!
       const fresh = await store.getRun(run.run_id);
       if (!fresh || fresh.stop_requested_at || shouldTeardown(fresh, now())) {
-        return reconcileGovernanceVastRun(fresh || run, {
-          store,
-          env,
-          fetchImpl,
-          callbackBaseUrl,
-          now,
-          logger,
-        });
+        return reconcileGovernanceVastRun(fresh || run, { store, env, fetchImpl, callbackBaseUrl, now, logger });
       }
 
-      const offerId =
-        hosts[role].offer_id || run.quote_json?.hosts?.[role]?.offer_id;
+      const offerId = hosts[role].offer_id || run.quote_json?.hosts?.[role]?.offer_id;
       const hostToken = tokens?.[role];
       if (!offerId || !hostToken) {
         const failed = await store.updateRun(run.run_id, {
@@ -226,30 +194,16 @@ export async function reconcileGovernanceVastRun(
           summary: `Acquisition halted before creating ${role} host (fenced)`,
           payload: { role },
         });
-        return reconcileGovernanceVastRun(failed, {
-          store,
-          env,
-          fetchImpl,
-          callbackBaseUrl,
-          now,
-          logger,
-        });
+        return reconcileGovernanceVastRun(failed, { store, env, fetchImpl, callbackBaseUrl, now, logger });
       }
 
       try {
-        const deadlineUnix = Math.floor(
-          Date.parse(
-            run.deadline_at || new Date(now() + 3600_000).toISOString(),
-          ) / 1000,
-        );
+        const deadlineUnix = Math.floor(Date.parse(run.deadline_at || new Date(now() + 3600_000).toISOString()) / 1000);
         const launched = await launchVastHostInstance({
           runId: run.run_id,
           role,
           offerId,
-          machineId:
-            hosts[role].machine_id ||
-            run.quote_json?.hosts?.[role]?.machine_id ||
-            0,
+          machineId: hosts[role].machine_id || run.quote_json?.hosts?.[role]?.machine_id || 0,
           callbackBaseUrl,
           hostToken,
           packetSha256: run.packet_sha256,
@@ -265,21 +219,14 @@ export async function reconcileGovernanceVastRun(
 
         const leasedCount = ROLES.filter((r) => hosts[r].leased).length;
         const nextState = leasedCount >= 2 ? "rented" : "renting";
-        await store.updateRun(run.run_id, {
-          state: nextState,
-          hosts_json: hosts,
-        });
+        await store.updateRun(run.run_id, { state: nextState, hosts_json: hosts });
         await store.appendRunEvent(run.run_id, {
           state: nextState,
           summary:
             leasedCount >= 2
               ? `Rented · 2 of 2 hosts ($${Number(run.quoted_hourly_usd || 0).toFixed(2)}/hr combined, cap $${Number(run.spend_ceiling_usd || 0).toFixed(0)})`
               : `Renting · 1 of 2 hosts (primary machine ${hosts.primary.machine_id || "assigned"})`,
-          payload: {
-            role,
-            leased_count: leasedCount,
-            machine_id: hosts[role].machine_id || null,
-          },
+          payload: { role, leased_count: leasedCount, machine_id: hosts[role].machine_id || null },
         });
       } catch (err) {
         const failed = await store.updateRun(run.run_id, {
@@ -295,14 +242,7 @@ export async function reconcileGovernanceVastRun(
           summary: `Acquisition failed for ${role} host; tearing down any acquired lease`,
           payload: { role, error: err?.message || "vast_launch_failed" },
         });
-        return reconcileGovernanceVastRun(failed, {
-          store,
-          env,
-          fetchImpl,
-          callbackBaseUrl,
-          now,
-          logger,
-        });
+        return reconcileGovernanceVastRun(failed, { store, env, fetchImpl, callbackBaseUrl, now, logger });
       }
     }
 
@@ -317,10 +257,37 @@ export async function reconcileGovernanceVastRun(
     const label = hosts[role].label || `postfiat-gov-${run.run_id}-${role}`;
     const inst = ownedByLabel.get(label);
     hosts[role].active = Boolean(inst);
+    // One empty answer from Vast is not proof a host is gone; count consecutive misses.
+    hosts[role].missing_ticks = inst ? 0 : Number(hosts[role].missing_ticks || 0) + 1;
     if (inst) {
       hosts[role].actual_status = inst.actual_status;
       hosts[role].machine_id = inst.machine_id || hosts[role].machine_id;
     }
+  }
+  // A live session needs both hosts. If Vast took one away, end the session and say so.
+  const lost = ROLES.filter((role) => hosts[role].leased && Number(hosts[role].missing_ticks || 0) >= 3);
+  if (lost.length > 0 && ["loading", "running", "verifying", "ready"].includes(run.state)) {
+    const stopped = await store.updateRun(run.run_id, {
+      state: "stopping",
+      hosts_json: hosts,
+      stop_requested_at: new Date(nowMs).toISOString(),
+      stop_reason: `host_lost_${lost.join("_")}`,
+      public_reason: "A GPU server went away. Shutting the session down.",
+    });
+    await store.appendRunEvent(run.run_id, {
+      state: "stopping",
+      summary: `Vast no longer lists the ${lost.join(" and ")} host. Ending the session.`,
+      payload: { lost },
+    });
+    if (run.channel_id && postToHiveChat) {
+      await postToHiveChat({
+        channelId: run.channel_id,
+        content:
+          "🏛️ @governance\n\nOne of the GPU servers went away, so I am shutting the session down. Tag @governance again to start a new one.",
+        env,
+      }).catch(() => null);
+    }
+    return reconcileGovernanceVastRun(stopped, { store, env, fetchImpl, callbackBaseUrl, postToHiveChat, now, logger });
   }
   await store.updateRun(run.run_id, { hosts_json: hosts });
   return store.getRun(run.run_id);
@@ -332,9 +299,7 @@ export async function tickGovernanceVastRuns(options = {}) {
   const results = [];
   for (const run of activeRuns) {
     try {
-      results.push(
-        await reconcileGovernanceVastRun(run, { ...options, store }),
-      );
+      results.push(await reconcileGovernanceVastRun(run, { ...options, store }));
     } catch (err) {
       (options.logger || console).warn?.("governance_vast_watchdog_error", {
         runId: run?.run_id,
@@ -345,11 +310,7 @@ export async function tickGovernanceVastRuns(options = {}) {
   return results;
 }
 
-export function startHiveGovernanceVastWorker({
-  env = process.env,
-  logger = console,
-  intervalMs = 15_000,
-} = {}) {
+export function startHiveGovernanceVastWorker({ env = process.env, logger = console, intervalMs = 15_000 } = {}) {
   if (!isVastGovernanceConfigured(env)) {
     return { started: false, reason: "vast_api_key_not_configured" };
   }

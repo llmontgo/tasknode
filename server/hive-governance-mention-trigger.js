@@ -93,30 +93,15 @@ function deriveMentionTitle(questionText = "") {
   return firstLine.length > 90 ? `${firstLine.slice(0, 87)}…` : firstLine;
 }
 
-export function buildGovernanceQuestionPrompt({
-  title,
-  questionText,
-  snapshot,
-}) {
+export function buildGovernanceQuestionPrompt({ title, questionText, snapshot }) {
   const lines = [];
   if (title) lines.push(`# ${title}`, "");
   lines.push(String(questionText || "").trim());
-  if (
-    snapshot &&
-    Number(
-      snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0,
-    ) > 0
-  ) {
-    const height = Number(
-      snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0,
-    );
-    const validators = Number(
-      snapshot.activeValidatorCount ?? snapshot.active_validator_count ?? 0,
-    );
-    const navSummary =
-      snapshot.navcoinSupplySummary || snapshot.navcoin_supply_summary || "—";
-    const chainId =
-      snapshot.chainId || snapshot.chain_id || "postfiat-wan-devnet-2";
+  if (snapshot && Number(snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0) > 0) {
+    const height = Number(snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0);
+    const validators = Number(snapshot.activeValidatorCount ?? snapshot.active_validator_count ?? 0);
+    const navSummary = snapshot.navcoinSupplySummary || snapshot.navcoin_supply_summary || "—";
+    const chainId = snapshot.chainId || snapshot.chain_id || "postfiat-wan-devnet-2";
     const tn = snapshot.telemetry?.tasknode_metrics || null;
     lines.push(
       "",
@@ -125,11 +110,7 @@ export function buildGovernanceQuestionPrompt({
       `- Finalized block height: ${height}`,
       `- Active validators: ${validators}`,
       `- NAVCoin profiles: ${navSummary}`,
-      ...(tn
-        ? [
-            `- Task Node: ${tn.hive_members ?? "—"} Hive members, ${tn.active_network_projects ?? "—"} active projects`,
-          ]
-        : []),
+      ...(tn ? [`- Task Node: ${tn.hive_members ?? "—"} Hive members, ${tn.active_network_projects ?? "—"} active projects`] : [])
     );
   }
   return lines.join("\n").slice(0, 19_500);
@@ -150,22 +131,16 @@ export async function maybeStartGovernanceRunFromHiveMention({
   listMessages = listHiveGroupMessages,
   env = process.env,
 } = {}) {
-  if (!containsGovernanceMention(content))
-    return { triggered: false, reason: "no_mention" };
-  const access = await checkFounderAccess(session, { env }).catch(() => ({
-    ok: false,
-  }));
+  if (!containsGovernanceMention(content)) return { triggered: false, reason: "no_mention" };
+  const access = await checkFounderAccess(session, { env }).catch(() => ({ ok: false }));
   if (!access?.ok) return { triggered: false, reason: "not_founder" };
   if (env.TASKNODE_HIVE_GOVERNANCE_MUTATIONS_ENABLED !== "true") {
     return { triggered: false, reason: "mutations_disabled" };
   }
 
   const chatPost = postToHiveChat || postGovernanceMessageToHiveChat;
-  const targetChannelId =
-    String(channelId || HIVE_GROUP_ID).trim() || HIVE_GROUP_ID;
-  const replyToEventId = String(eventId || "")
-    .trim()
-    .slice(0, 128);
+  const targetChannelId = String(channelId || HIVE_GROUP_ID).trim() || HIVE_GROUP_ID;
+  const replyToEventId = String(eventId || "").trim().slice(0, 128);
   const questionText = stripGovernanceMention(content).slice(0, 18_000);
   if (!questionText) return { triggered: false, reason: "empty_question" };
 
@@ -174,8 +149,7 @@ export async function maybeStartGovernanceRunFromHiveMention({
     await chatPost({
       channelId: targetChannelId,
       replyTo: replyToEventId,
-      content:
-        "🏛️ @governance cannot start a GPU run right now: VAST_API_KEY is not configured on the server.",
+      content: "🏛️ @governance cannot start a GPU run right now: VAST_API_KEY is not configured on the server.",
       env,
     }).catch(() => null);
     return { triggered: false, reason: "vast_unconfigured" };
@@ -281,13 +255,9 @@ export async function maybeStartGovernanceRunFromHiveMention({
     };
   }
 
-  const spendCeilingUsd =
-    DEEPINFER_GOVERNANCE_PROFILE.default_spend_ceiling_usd;
+  const spendCeilingUsd = DEEPINFER_GOVERNANCE_PROFILE.default_spend_ceiling_usd;
   const rolling30d = await store.getRolling30DayReservedUsd();
-  if (
-    rolling30d + spendCeilingUsd >
-    DEEPINFER_GOVERNANCE_PROFILE.rolling_30d_cap_usd
-  ) {
+  if (rolling30d + spendCeilingUsd > DEEPINFER_GOVERNANCE_PROFILE.rolling_30d_cap_usd) {
     await chatPost({
       channelId: targetChannelId,
       replyTo: replyToEventId,
@@ -319,16 +289,10 @@ export async function maybeStartGovernanceRunFromHiveMention({
   const snapshotCollector =
     collectSnapshot || (() => collectGovernanceProtocolSnapshot({ env }));
   const snapshot = await snapshotCollector().catch(() => ({}));
-  const questionPrompt = buildGovernanceQuestionPrompt({
-    title,
-    questionText,
-    snapshot,
-  });
+  const questionPrompt = buildGovernanceQuestionPrompt({ title, questionText, snapshot });
   const prevHead = await store.getLatestVerifiedHead();
   const runId = `govrun-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 8)}`;
-  const idempotencyKey = replyToEventId
-    ? `nostr-${replyToEventId}`
-    : `mention-${runId}`;
+  const idempotencyKey = replyToEventId ? `nostr-${replyToEventId}` : `mention-${runId}`;
   const packet = {
     schema: "postfiat.governance-run-packet.v1",
     run_id: runId,
@@ -346,14 +310,10 @@ export async function maybeStartGovernanceRunFromHiveMention({
   let packetCid = "";
   let snapshotCid = "";
   if (pinner) {
-    const pinnedPacket = await pinner(packet, {
-      name: `${runId}-packet.json`,
-    }).catch(() => null);
+    const pinnedPacket = await pinner(packet, { name: `${runId}-packet.json` }).catch(() => null);
     packetCid = pinnedPacket?.cid || "";
     if (snapshot && Object.keys(snapshot).length > 0) {
-      const pinnedSnap = await pinner(snapshot, {
-        name: `${runId}-snapshot.json`,
-      }).catch(() => null);
+      const pinnedSnap = await pinner(snapshot, { name: `${runId}-snapshot.json` }).catch(() => null);
       snapshotCid = pinnedSnap?.cid || "";
     }
   }
@@ -363,11 +323,9 @@ export async function maybeStartGovernanceRunFromHiveMention({
   const combinedHourlyUsd = Number(quote.combined_hourly_usd || 0);
   const leaseHours = Math.min(
     DEEPINFER_GOVERNANCE_PROFILE.max_lease_hours,
-    Math.max(0.5, (spendCeilingUsd - 10) / Math.max(1, combinedHourlyUsd)),
+    Math.max(0.5, (spendCeilingUsd - 10) / Math.max(1, combinedHourlyUsd))
   );
-  const deadlineIso = new Date(
-    Date.now() + leaseHours * 3_600_000,
-  ).toISOString();
+  const deadlineIso = new Date(Date.now() + leaseHours * 3_600_000).toISOString();
 
   const hostsInit = {
     primary: {
@@ -442,7 +400,7 @@ export async function maybeStartGovernanceRunFromHiveMention({
         packet_sha256: packetSha256,
         reply_to_event_id: replyToEventId,
       },
-    },
+    }
   );
 
   if (created) {

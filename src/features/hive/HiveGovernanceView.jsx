@@ -462,7 +462,7 @@ export function HiveGovernanceView({ accountId, navigateToView, onLoginRequired 
 
   const activeRun = useMemo(() => runs.find((r) => ACTIVE_RUN_STATES.has(r.state)) || null, [runs]);
 
-  // Auto-poll every 5 seconds while any Vast GPU run is active or releasing.
+  // Auto-poll every 15 seconds while any Vast GPU run is active or releasing.
   useEffect(() => {
     if (!activeRun) return undefined;
     const timer = window.setInterval(() => {
@@ -470,7 +470,7 @@ export function HiveGovernanceView({ accountId, navigateToView, onLoginRequired 
       if (selectedId && selectedId !== "entry-001") {
         void loadRunDetail(selectedId);
       }
-    }, 5000);
+    }, 15_000);
     return () => window.clearInterval(timer);
   }, [activeRun, selectedId, loadRuns, loadRunDetail]);
 

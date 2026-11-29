@@ -59,8 +59,12 @@ export async function connectNftMigrationTransports({ oldChainWss, pinataKeysFil
   const client = new Client(oldChainWss);
   await client.connect();
   const tool = async (args) => {
+    const started = Date.now();
     const { stdout } = await run(l1Tool, args, { maxBuffer: 32 * 1024 * 1024, timeout: 600_000 });
-    return JSON.parse(stdout);
+    const out = JSON.parse(stdout);
+    // One line per call, so a slow move can be explained from the log. No secrets pass through here.
+    console.error(`nft-l1-tool ${args[0]} ${Date.now() - started}ms${out.timings ? ` ${JSON.stringify(out.timings)}` : ""}`);
+    return out;
   };
 
   const pinRawBlock = async ({ bytes, cid, kind }) => {

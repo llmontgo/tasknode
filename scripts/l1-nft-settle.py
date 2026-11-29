@@ -62,9 +62,10 @@ def on_all(config, call):
         return list(pool.map(call, fleet))
 
 
-def six_status(config):
+def six_status(config, rows=None):
     # Same checks as the wallet tool's exact-six status, read from all six at once.
-    rows = on_all(config, lambda v: node(config, v, ["status", "--data-dir", v.data_dir]))
+    if rows is None:
+        rows = on_all(config, lambda v: node(config, v, ["status", "--data-dir", v.data_dir]))
     heights = {int(row["block_height"]) for row in rows}
     tips = {str(row["block_tip_hash"]) for row in rows}
     roots = {str(row["state_root"]) for row in rows}
@@ -122,13 +123,23 @@ def submit(config, wallet_dir: Path, operation: dict) -> dict:
     key = json.loads((wallet_dir / "transparent-0.key.json").read_text())
     source = key["address"]
     fleet = ce22.validators(config)
+    clock, timings = time.monotonic(), {}
+
+    def lap(name):
+        nonlocal clock
+        now = time.monotonic()
+        timings[name] = round(now - clock, 1)
+        clock = now
+
     status = six_status(config)
     height = int(status["height"]) + 1
+    lap("height_s")
     quote = rpc(config, fleet[0], "nft_fee_quote", [
         "--source", source, "--operation-json", json.dumps(operation, separators=(",", ":")),
     ])
     if quote.get("ok") is not True:
         raise SystemExit(json.dumps({"ok": False, "stage": "quote", "quote": quote}))
+    lap("quote_s")
     with tempfile.TemporaryDirectory() as tmp:
         quote_file = Path(tmp) / "quote.json"
         signed_file = Path(tmp) / "signed.json"
@@ -148,10 +159,12 @@ def submit(config, wallet_dir: Path, operation: dict) -> dict:
         root = str(PurePosixPath(proposer.data_dir) / "pft-wallet" / f"nft-migration-{secrets.token_hex(6)}")
         # The signed transaction goes to the node on its command line; only the artifact folder is needed there.
         ssh(proposer, ["install", "-d", "-o", "postfiat", "-g", "postfiat", "-m", "700", root])
+    lap("sign_and_find_proposer_s")
     admit = node(config, proposer, [
         "mempool-submit-signed-nft-transaction", "--data-dir", proposer.data_dir,
         "--signed-nft-transaction-json", json.dumps(signed, separators=(",", ":")),
     ], as_postfiat=True, allow_error=True)
+    lap("admit_s")
     round_report, round_error = None, None
     try:
         round_report = node(config, proposer, [
@@ -166,6 +179,7 @@ def submit(config, wallet_dir: Path, operation: dict) -> dict:
         ], as_postfiat=True, timeout=240)
     except ce22.Ce22Error as error:
         round_error = str(error)[-700:]
+    lap("block_round_s")
     deadline = time.monotonic() + 90
     reached = False
     while time.monotonic() < deadline:
@@ -176,7 +190,9 @@ def submit(config, wallet_dir: Path, operation: dict) -> dict:
         except ce22.Ce22Error:
             pass
         time.sleep(1)
+    lap("wait_for_six_s")
     return {
+        "timings": timings,
         "ok": reached, "height": height, "proposer": f"validator-{proposer.index}", "source": source,
         "tx_id": (admit.get("tx_id") or (admit.get("result") or {}).get("tx_id") or (round_report or {}).get("submitted_tx_id")),
         "admit": {k: admit.get(k) for k in ("ok", "tx_id", "error", "schema", "status") if k in admit},
@@ -201,13 +217,17 @@ def main() -> None:
         out = submit(config, Path(args.wallet_dir), json.loads(args.operation_json))
     elif args.cmd == "info":
         # The NFT view and the chain height are read together, so the caller needs one run, not two.
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            height_job = pool.submit(lambda: six_status(config)["height"])
-            views = nft_info_six(config, args.nft_id)
-            try:
-                height = height_job.result()
-            except ce22.Ce22Error:
-                height = None
+        # On each validator the two reads run one after the other: two at once fight over the storage lock.
+        def both(validator):
+            status = node(config, validator, ["status", "--data-dir", validator.data_dir], allow_error=True)
+            row = rpc(config, validator, "nft_info", ["--nft-id", args.nft_id], allow_error=True)
+            return status, row
+        pairs = on_all(config, both)
+        views = [row.get("result") if row.get("ok") is True else None for _, row in pairs]
+        try:
+            height = six_status(config, [status for status, _ in pairs])["height"]
+        except (ce22.Ce22Error, KeyError, TypeError, ValueError):
+            height = None
         out = {"ok": all(v is not None for v in views) and len({json.dumps(v, sort_keys=True) for v in views}) == 1,
                "agree": len({json.dumps(v, sort_keys=True) for v in views}), "views": views[:1], "present": sum(v is not None for v in views), "height": height}
     elif args.cmd == "issuer-nfts":

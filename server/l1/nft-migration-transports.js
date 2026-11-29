@@ -131,8 +131,9 @@ export async function connectNftMigrationTransports({ oldChainWss, pinataKeysFil
     if (!out.ok || out.present !== 6) throw new Error("l1_nft_info_not_agreed_by_six");
     const view = out.views?.[0];
     if (!view?.found || !view.nft) return null;
-    const status = await tool(["status"]);
-    return { ...view.nft, final: true, height: Number(status.height) };
+    // The tool reads the height in the same run. Older copies of the tool do not, so ask once more then.
+    const height = out.height ?? (await tool(["status"])).height;
+    return { ...view.nft, final: true, height: Number(height) };
   };
 
   const mintL1Nft = async (payload) => {

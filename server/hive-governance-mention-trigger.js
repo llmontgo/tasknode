@@ -18,9 +18,27 @@ import {
   quoteDualB200Pair,
   sha256Hex,
 } from "./hive-governance-vast.js";
-import { reconcileGovernanceVastRun, stashLaunchHostTokens } from "./hive-governance-vast-worker.js";
+import {
+  LIVE_RUN_STATES,
+  queueGovernanceTurn,
+} from "./hive-governance-turns.js";
+import {
+  reconcileGovernanceVastRun,
+  stashLaunchHostTokens,
+} from "./hive-governance-vast-worker.js";
 import { hiveGovernanceFounderAccess } from "./hive-operator-access.js";
 import { getDefaultGovernanceRunsStore } from "./repositories/hive-governance-runs.js";
+import { listHiveGroupMessages } from "./repositories/hive-group.js";
+
+const STOP_COMMANDS = new Set([
+  "stop",
+  "shutdown",
+  "shut down",
+  "stop gpus",
+  "stop the gpus",
+  "stop servers",
+  "stop the servers",
+]);
 
 function isWordChar(ch) {
   return (ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9") || ch === "_";
@@ -75,15 +93,30 @@ function deriveMentionTitle(questionText = "") {
   return firstLine.length > 90 ? `${firstLine.slice(0, 87)}…` : firstLine;
 }
 
-export function buildGovernanceQuestionPrompt({ title, questionText, snapshot }) {
+export function buildGovernanceQuestionPrompt({
+  title,
+  questionText,
+  snapshot,
+}) {
   const lines = [];
   if (title) lines.push(`# ${title}`, "");
   lines.push(String(questionText || "").trim());
-  if (snapshot && Number(snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0) > 0) {
-    const height = Number(snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0);
-    const validators = Number(snapshot.activeValidatorCount ?? snapshot.active_validator_count ?? 0);
-    const navSummary = snapshot.navcoinSupplySummary || snapshot.navcoin_supply_summary || "—";
-    const chainId = snapshot.chainId || snapshot.chain_id || "postfiat-wan-devnet-2";
+  if (
+    snapshot &&
+    Number(
+      snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0,
+    ) > 0
+  ) {
+    const height = Number(
+      snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0,
+    );
+    const validators = Number(
+      snapshot.activeValidatorCount ?? snapshot.active_validator_count ?? 0,
+    );
+    const navSummary =
+      snapshot.navcoinSupplySummary || snapshot.navcoin_supply_summary || "—";
+    const chainId =
+      snapshot.chainId || snapshot.chain_id || "postfiat-wan-devnet-2";
     const tn = snapshot.telemetry?.tasknode_metrics || null;
     lines.push(
       "",
@@ -92,7 +125,11 @@ export function buildGovernanceQuestionPrompt({ title, questionText, snapshot })
       `- Finalized block height: ${height}`,
       `- Active validators: ${validators}`,
       `- NAVCoin profiles: ${navSummary}`,
-      ...(tn ? [`- Task Node: ${tn.hive_members ?? "—"} Hive members, ${tn.active_network_projects ?? "—"} active projects`] : [])
+      ...(tn
+        ? [
+            `- Task Node: ${tn.hive_members ?? "—"} Hive members, ${tn.active_network_projects ?? "—"} active projects`,
+          ]
+        : []),
     );
   }
   return lines.join("\n").slice(0, 19_500);
@@ -110,18 +147,25 @@ export async function maybeStartGovernanceRunFromHiveMention({
   postToHiveChat = null,
   fetchImpl = fetch,
   triggerReconcile = null,
+  listMessages = listHiveGroupMessages,
   env = process.env,
 } = {}) {
-  if (!containsGovernanceMention(content)) return { triggered: false, reason: "no_mention" };
-  const access = await checkFounderAccess(session, { env }).catch(() => ({ ok: false }));
+  if (!containsGovernanceMention(content))
+    return { triggered: false, reason: "no_mention" };
+  const access = await checkFounderAccess(session, { env }).catch(() => ({
+    ok: false,
+  }));
   if (!access?.ok) return { triggered: false, reason: "not_founder" };
   if (env.TASKNODE_HIVE_GOVERNANCE_MUTATIONS_ENABLED !== "true") {
     return { triggered: false, reason: "mutations_disabled" };
   }
 
   const chatPost = postToHiveChat || postGovernanceMessageToHiveChat;
-  const targetChannelId = String(channelId || HIVE_GROUP_ID).trim() || HIVE_GROUP_ID;
-  const replyToEventId = String(eventId || "").trim().slice(0, 128);
+  const targetChannelId =
+    String(channelId || HIVE_GROUP_ID).trim() || HIVE_GROUP_ID;
+  const replyToEventId = String(eventId || "")
+    .trim()
+    .slice(0, 128);
   const questionText = stripGovernanceMention(content).slice(0, 18_000);
   if (!questionText) return { triggered: false, reason: "empty_question" };
 
@@ -130,27 +174,120 @@ export async function maybeStartGovernanceRunFromHiveMention({
     await chatPost({
       channelId: targetChannelId,
       replyTo: replyToEventId,
-      content: "🏛️ @governance cannot start a GPU run right now: VAST_API_KEY is not configured on the server.",
+      content:
+        "🏛️ @governance cannot start a GPU run right now: VAST_API_KEY is not configured on the server.",
       env,
     }).catch(() => null);
     return { triggered: false, reason: "vast_unconfigured" };
   }
 
-  const activeRuns = await store.listRunsNeedingReconciliation();
-  const existingActive = activeRuns.find((r) => r.state !== "released");
-  if (existingActive) {
-    await chatPost({
+  const pinner =
+    pinJson ||
+    (isGovernanceIpfsConfigured(env)
+      ? createGovernanceIpfsPinner({ env, fetchImpl })
+      : null);
+  const reconcile =
+    triggerReconcile ||
+    ((run, opts) => {
+      void reconcileGovernanceVastRun(run, {
+        store,
+        env,
+        fetchImpl,
+        ...opts,
+      }).catch((err) => {
+        console.warn("governance_vast_bg_reconcile_failed", {
+          runId: run?.run_id,
+          error: err?.message,
+        });
+      });
+    });
+  const say = (text) =>
+    chatPost({
       channelId: targetChannelId,
       replyTo: replyToEventId,
-      content: `🏛️ @governance already has an active dual 4× B200 run in progress (${existingActive.run_id} · ${existingActive.state}). Wait for it to finish or click Stop GPU Run first.`,
+      content: `🏛️ @governance\n\n${text}`,
       env,
     }).catch(() => null);
-    return { triggered: false, reason: "active_run_exists", activeRunId: existingActive.run_id };
+
+  const activeRuns = await store.listRunsNeedingReconciliation();
+  const existingActive = activeRuns.find((r) => r.state !== "released");
+  const wantsStop = STOP_COMMANDS.has(
+    questionText.toLowerCase().split(".").join("").trim(),
+  );
+
+  if (wantsStop) {
+    if (!existingActive) {
+      await say("No GPU servers are running.");
+      return { triggered: false, reason: "nothing_to_stop" };
+    }
+    const result = await store.requestStopRun(existingActive.run_id, {
+      reason: "founder_chat_stop",
+      actor: "goodalexander",
+    });
+    if (result?.run) reconcile(result.run, {});
+    await say(
+      "Shutting down the GPU servers now. I will confirm here when billing has stopped.",
+    );
+    return {
+      triggered: true,
+      stopped: true,
+      run: publicGovernanceRun(result?.run || existingActive),
+    };
   }
 
-  const spendCeilingUsd = DEEPINFER_GOVERNANCE_PROFILE.default_spend_ceiling_usd;
+  if (existingActive) {
+    const live =
+      LIVE_RUN_STATES.has(existingActive.state) &&
+      !existingActive.stop_requested_at;
+    if (!live) {
+      await say(
+        "The GPU servers are shutting down. Send your message again in a minute to start a new session.",
+      );
+      return {
+        triggered: false,
+        reason: "active_run_stopping",
+        activeRunId: existingActive.run_id,
+      };
+    }
+    // The servers are already rented: this message becomes the next turn of the live session.
+    const snapshot = await (
+      collectSnapshot || (() => collectGovernanceProtocolSnapshot({ env }))
+    )().catch(() => ({}));
+    const queued = await queueGovernanceTurn({
+      store,
+      run: existingActive,
+      eventId: replyToEventId,
+      questionText,
+      snapshot,
+      pinner,
+      listMessages,
+      channelId: targetChannelId,
+    });
+    if (
+      queued.created &&
+      existingActive.state !== "ready" &&
+      existingActive.state !== "running"
+    ) {
+      await say(
+        "Got it. The GPU servers are still starting up. I will answer here as soon as they are ready.",
+      );
+    }
+    return {
+      triggered: true,
+      created: false,
+      queued: queued.created,
+      turn_id: queued.turn?.turn_id,
+      run: publicGovernanceRun(existingActive),
+    };
+  }
+
+  const spendCeilingUsd =
+    DEEPINFER_GOVERNANCE_PROFILE.default_spend_ceiling_usd;
   const rolling30d = await store.getRolling30DayReservedUsd();
-  if (rolling30d + spendCeilingUsd > DEEPINFER_GOVERNANCE_PROFILE.rolling_30d_cap_usd) {
+  if (
+    rolling30d + spendCeilingUsd >
+    DEEPINFER_GOVERNANCE_PROFILE.rolling_30d_cap_usd
+  ) {
     await chatPost({
       channelId: targetChannelId,
       replyTo: replyToEventId,
@@ -179,21 +316,19 @@ export async function maybeStartGovernanceRunFromHiveMention({
   }
 
   const title = deriveMentionTitle(questionText);
-  const snapshotCollector = collectSnapshot || (() => collectGovernanceProtocolSnapshot({ env }));
-  const pinner = pinJson || (isGovernanceIpfsConfigured(env) ? createGovernanceIpfsPinner({ env, fetchImpl }) : null);
-  const reconcile =
-    triggerReconcile ||
-    ((run, opts) => {
-      void reconcileGovernanceVastRun(run, { store, env, fetchImpl, ...opts }).catch((err) => {
-        console.warn("governance_vast_bg_reconcile_failed", { runId: run?.run_id, error: err?.message });
-      });
-    });
-
+  const snapshotCollector =
+    collectSnapshot || (() => collectGovernanceProtocolSnapshot({ env }));
   const snapshot = await snapshotCollector().catch(() => ({}));
-  const questionPrompt = buildGovernanceQuestionPrompt({ title, questionText, snapshot });
+  const questionPrompt = buildGovernanceQuestionPrompt({
+    title,
+    questionText,
+    snapshot,
+  });
   const prevHead = await store.getLatestVerifiedHead();
   const runId = `govrun-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 8)}`;
-  const idempotencyKey = replyToEventId ? `nostr-${replyToEventId}` : `mention-${runId}`;
+  const idempotencyKey = replyToEventId
+    ? `nostr-${replyToEventId}`
+    : `mention-${runId}`;
   const packet = {
     schema: "postfiat.governance-run-packet.v1",
     run_id: runId,
@@ -211,10 +346,14 @@ export async function maybeStartGovernanceRunFromHiveMention({
   let packetCid = "";
   let snapshotCid = "";
   if (pinner) {
-    const pinnedPacket = await pinner(packet, { name: `${runId}-packet.json` }).catch(() => null);
+    const pinnedPacket = await pinner(packet, {
+      name: `${runId}-packet.json`,
+    }).catch(() => null);
     packetCid = pinnedPacket?.cid || "";
     if (snapshot && Object.keys(snapshot).length > 0) {
-      const pinnedSnap = await pinner(snapshot, { name: `${runId}-snapshot.json` }).catch(() => null);
+      const pinnedSnap = await pinner(snapshot, {
+        name: `${runId}-snapshot.json`,
+      }).catch(() => null);
       snapshotCid = pinnedSnap?.cid || "";
     }
   }
@@ -224,9 +363,11 @@ export async function maybeStartGovernanceRunFromHiveMention({
   const combinedHourlyUsd = Number(quote.combined_hourly_usd || 0);
   const leaseHours = Math.min(
     DEEPINFER_GOVERNANCE_PROFILE.max_lease_hours,
-    Math.max(0.5, (spendCeilingUsd - 10) / Math.max(1, combinedHourlyUsd))
+    Math.max(0.5, (spendCeilingUsd - 10) / Math.max(1, combinedHourlyUsd)),
   );
-  const deadlineIso = new Date(Date.now() + leaseHours * 3_600_000).toISOString();
+  const deadlineIso = new Date(
+    Date.now() + leaseHours * 3_600_000,
+  ).toISOString();
 
   const hostsInit = {
     primary: {
@@ -301,23 +442,30 @@ export async function maybeStartGovernanceRunFromHiveMention({
         packet_sha256: packetSha256,
         reply_to_event_id: replyToEventId,
       },
-    }
+    },
   );
 
   if (created) {
     const launchTokens = { primary: primaryToken, replay: replayToken };
     stashLaunchHostTokens(run.run_id, launchTokens);
-    reconcile(run, { launchTokens });
-    await chatPost({
+    await queueGovernanceTurn({
+      store,
+      run,
+      eventId: replyToEventId,
+      questionText,
+      snapshot,
+      pinner,
+      listMessages,
       channelId: targetChannelId,
-      replyTo: replyToEventId,
-      content: [
-        `🏛️ @governance started dual 4× B200 DeepInfer run ${run.run_id}`,
-        `Machines: #${hostsInit.primary.machine_id} & #${hostsInit.replay.machine_id} · $${combinedHourlyUsd.toFixed(2)}/hr · Cap $${spendCeilingUsd}`,
-        `Verified 8/8 byte-identical reply will post directly here (~15 min).`,
+    });
+    reconcile(run, { launchTokens });
+    await say(
+      [
+        "Starting two GPU servers. This takes about 15 minutes, once.",
+        `After that they stay up and answer each follow-up here. They cost $${combinedHourlyUsd.toFixed(2)} an hour.`,
+        'They shut down when you send "@governance stop", or after an hour with no question.',
       ].join("\n"),
-      env,
-    }).catch(() => null);
+    );
   }
   return { triggered: true, created, run: publicGovernanceRun(run) };
 }

@@ -9,6 +9,7 @@ const ACTIVE_RUN_STATES = new Set([
   "loading",
   "running",
   "verifying",
+  "ready",
   "stopping",
   "releasing",
 ]);
@@ -20,20 +21,35 @@ function formatUsd(value) {
 
 function activeHeadline(run) {
   if (!run) return "";
-  const rented = Number(run.hosts_rented || 0);
-  const active = Number(run.hosts_active || 0);
-  if (run.state === "requested") return "Acquiring 2 independent 4× B200 Vast hosts…";
-  if (run.state === "renting") return `Renting ${rented} of 2 hosts…`;
-  if (run.state === "rented") return "2 of 2 hosts rented (8× B200) — booting…";
-  if (run.state === "loading") return "Loading DeepInfer & DeepSeek-V4.1-Flash-1017 (~12 min)…";
-  if (run.state === "running") return "Running 8 batch-invariant B200 GPU ranks…";
-  if (run.state === "verifying") return "Verifying 8-rank cross-host byte parity…";
-  if (run.state === "stopping") return "Stopping run & fencing work…";
-  if (run.state === "releasing") return `Releasing ${active || rented} host(s)…`;
-  return run.state;
+  const rate = `${formatUsd(run.quoted_hourly_usd)} an hour`;
+  if (run.state === "requested" || run.state === "renting")
+    return "Renting two GPU servers…";
+  if (run.state === "rented" || run.state === "loading")
+    return "Starting the two GPU servers. This takes about 15 minutes, once.";
+  if (run.state === "ready")
+    return `The GPU servers are up and waiting (${rate}). Tag @governance to ask the next question.`;
+  if (run.state === "running" || run.state === "verifying")
+    return run.outcome === "verified" || Number(run.hosts_active || 0) === 2
+      ? "Working on your question on both servers…"
+      : "Starting the two GPU servers…";
+  if (run.state === "stopping" || run.state === "releasing")
+    return "Shutting down the GPU servers…";
+  return "";
 }
 
-export function HiveGovernanceChatBar({ accountId, refreshSignal = 0, onNavigateGovernance }) {
+function stateLabel(run) {
+  if (run.state === "ready") return "live";
+  if (run.state === "running" || run.state === "verifying") return "answering";
+  if (run.state === "stopping" || run.state === "releasing")
+    return "shutting down";
+  return "starting";
+}
+
+export function HiveGovernanceChatBar({
+  accountId,
+  refreshSignal = 0,
+  onNavigateGovernance,
+}) {
   const [runs, setRuns] = useState([]);
   const [canManage, setCanManage] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -41,7 +57,9 @@ export function HiveGovernanceChatBar({ accountId, refreshSignal = 0, onNavigate
 
   const loadRuns = useCallback(async () => {
     try {
-      const res = await requestJson("/api/hive/governance/runs", { signal: AbortSignal.timeout(15_000) });
+      const res = await requestJson("/api/hive/governance/runs", {
+        signal: AbortSignal.timeout(15_000),
+      });
       if (!res.ok || !res.body?.ok) return;
       setRuns(res.body.runs || []);
       setCanManage(Boolean(res.body.canManage));
@@ -65,7 +83,10 @@ export function HiveGovernanceChatBar({ accountId, refreshSignal = 0, onNavigate
     };
   }, [refreshSignal, loadRuns]);
 
-  const activeRun = useMemo(() => runs.find((r) => ACTIVE_RUN_STATES.has(r.state)) || null, [runs]);
+  const activeRun = useMemo(
+    () => runs.find((r) => ACTIVE_RUN_STATES.has(r.state)) || null,
+    [runs],
+  );
 
   useEffect(() => {
     if (!activeRun) return undefined;
@@ -80,14 +101,19 @@ export function HiveGovernanceChatBar({ accountId, refreshSignal = 0, onNavigate
     setStopping(true);
     setError("");
     try {
-      const res = await requestJson(`/api/hive/governance/runs/${encodeURIComponent(runId)}/stop`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reason: "operator_stop" }),
-        signal: AbortSignal.timeout(30_000),
-      });
+      const res = await requestJson(
+        `/api/hive/governance/runs/${encodeURIComponent(runId)}/stop`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ reason: "operator_stop" }),
+          signal: AbortSignal.timeout(30_000),
+        },
+      );
       if (!res.ok || !res.body?.ok) {
-        throw new Error(res.body?.message || res.body?.error || "Could not stop GPU run.");
+        throw new Error(
+          res.body?.message || res.body?.error || "Could not stop GPU run.",
+        );
       }
       await loadRuns();
     } catch (err) {
@@ -100,23 +126,35 @@ export function HiveGovernanceChatBar({ accountId, refreshSignal = 0, onNavigate
   if (!activeRun) return null;
 
   return (
-    <article className="hgc-message hgc-bot-message hgc-gov-live-msg" aria-live="polite">
+    <article
+      className="hgc-message hgc-bot-message hgc-gov-live-msg"
+      aria-live="polite"
+    >
       <span className="hgc-gov-avatar" aria-hidden="true">
         <Landmark size={18} />
       </span>
       <div className="hgc-message-main">
         <div className="hgc-message-meta">
           <strong>@governance</strong>
-          <span className="hgc-bot-label">{activeRun.state}</span>
+          <span className="hgc-bot-label">{stateLabel(activeRun)}</span>
           <span className="hgc-gov-inline-meta">
-            {activeRun.hosts_rented}/2 hosts · {formatUsd(activeRun.quoted_hourly_usd)}/hr · Cap {formatUsd(activeRun.spend_ceiling_usd)}
+            {formatUsd(activeRun.quoted_hourly_usd)} an hour while the servers
+            are up
           </span>
         </div>
         <p className="hgc-message-text">{activeHeadline(activeRun)}</p>
-        {error && <p className="hgc-error" role="alert">{error}</p>}
+        {error && (
+          <p className="hgc-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="hgc-gov-inline-actions">
-          <button className="hgc-button" onClick={() => onNavigateGovernance?.()} type="button">
-            Receipts
+          <button
+            className="hgc-button"
+            onClick={() => onNavigateGovernance?.()}
+            type="button"
+          >
+            Proof
           </button>
           {canManage && (
             <button
@@ -126,7 +164,9 @@ export function HiveGovernanceChatBar({ accountId, refreshSignal = 0, onNavigate
               type="button"
             >
               <Square size={12} />
-              {activeRun.state === "releasing" || activeRun.state === "stopping" ? "Releasing…" : "Stop GPU Run"}
+              {activeRun.state === "releasing" || activeRun.state === "stopping"
+                ? "Shutting down…"
+                : "Stop the servers"}
             </button>
           )}
         </div>

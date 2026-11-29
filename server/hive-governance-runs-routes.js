@@ -1,11 +1,22 @@
 // Pillar 1 — HTTP Routes for Dual-Host 4x B200 DeepInfer Vast Governance Runs
 
+import {
+  hostTurnList,
+  queueGovernanceTurn,
+  recordGovernanceTurnReceipts,
+} from "./hive-governance-turns.js";
 import { randomUUID } from "node:crypto";
 import { canonicalJson } from "../shared/canonical-json.js";
-import { DEEPINFER_GOVERNANCE_PROFILE, GOVERNANCE_ENTRY_001 } from "../shared/governance-entry001.js";
+import {
+  DEEPINFER_GOVERNANCE_PROFILE,
+  GOVERNANCE_ENTRY_001,
+} from "../shared/governance-entry001.js";
 import { HIVE_GROUP_ID } from "../shared/hive-group.js";
 import { hiveGovernanceFounderAccess } from "./hive-operator-access.js";
-import { formatVerifiedGovernanceChatPost, postGovernanceMessageToHiveChat } from "./hive-governance-chat-post.js";
+import {
+  formatVerifiedGovernanceChatPost,
+  postGovernanceMessageToHiveChat,
+} from "./hive-governance-chat-post.js";
 import {
   collectGovernanceProtocolSnapshot,
   createGovernanceIpfsPinner,
@@ -20,21 +31,30 @@ import {
   verifyDualHostRankReceipts,
   verifyHostToken,
 } from "./hive-governance-vast.js";
-import { reconcileGovernanceVastRun, stashLaunchHostTokens } from "./hive-governance-vast-worker.js";
+import {
+  reconcileGovernanceVastRun,
+  stashLaunchHostTokens,
+} from "./hive-governance-vast-worker.js";
 import { getDefaultGovernanceRunsStore } from "./repositories/hive-governance-runs.js";
 
 function runsPathParts(pathname = "") {
   const prefix = "/api/hive/governance/runs";
-  if (pathname === prefix || pathname === `${prefix}/`) return { runId: "", action: "" };
+  if (pathname === prefix || pathname === `${prefix}/`)
+    return { runId: "", action: "" };
   if (!pathname.startsWith(`${prefix}/`)) return null;
   const rest = pathname.slice(prefix.length + 1).replace(/\/+$/, "");
   if (rest === "quote") return { runId: "", action: "quote" };
   const [runId = "", action = ""] = rest.split("/");
-  return { runId: decodeURIComponent(runId), action: decodeURIComponent(action) };
+  return {
+    runId: decodeURIComponent(runId),
+    action: decodeURIComponent(action),
+  };
 }
 
 function bearerTokenFromReq(req) {
-  const header = String(req?.headers?.authorization || req?.headers?.Authorization || "").trim();
+  const header = String(
+    req?.headers?.authorization || req?.headers?.Authorization || "",
+  ).trim();
   if (!header.toLowerCase().startsWith("bearer ")) return "";
   return header.slice(7).trim();
 }
@@ -53,11 +73,22 @@ function buildQuestionPrompt({ title, questionText, snapshot }) {
   const lines = [];
   if (title) lines.push(`# ${title}`, "");
   lines.push(String(questionText || "").trim());
-  if (snapshot && Number(snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0) > 0) {
-    const height = Number(snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0);
-    const validators = Number(snapshot.activeValidatorCount ?? snapshot.active_validator_count ?? 0);
-    const navSummary = snapshot.navcoinSupplySummary || snapshot.navcoin_supply_summary || "—";
-    const chainId = snapshot.chainId || snapshot.chain_id || "postfiat-wan-devnet-2";
+  if (
+    snapshot &&
+    Number(
+      snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0,
+    ) > 0
+  ) {
+    const height = Number(
+      snapshot.finalizedBlockHeight ?? snapshot.finalized_block_height ?? 0,
+    );
+    const validators = Number(
+      snapshot.activeValidatorCount ?? snapshot.active_validator_count ?? 0,
+    );
+    const navSummary =
+      snapshot.navcoinSupplySummary || snapshot.navcoin_supply_summary || "—";
+    const chainId =
+      snapshot.chainId || snapshot.chain_id || "postfiat-wan-devnet-2";
     const tn = snapshot.telemetry?.tasknode_metrics || null;
     lines.push(
       "",
@@ -66,7 +97,11 @@ function buildQuestionPrompt({ title, questionText, snapshot }) {
       `- Finalized block height: ${height}`,
       `- Active validators: ${validators}`,
       `- NAVCoin profiles: ${navSummary}`,
-      ...(tn ? [`- Task Node: ${tn.hive_members ?? "—"} Hive members, ${tn.active_network_projects ?? "—"} active projects`] : [])
+      ...(tn
+        ? [
+            `- Task Node: ${tn.hive_members ?? "—"} Hive members, ${tn.active_network_projects ?? "—"} active projects`,
+          ]
+        : []),
     );
   }
   return lines.join("\n").slice(0, 19_500);
@@ -92,14 +127,27 @@ export async function handleHiveGovernanceRunsRoute({
   if (!parts) return false;
 
   const store = runsStore || getDefaultGovernanceRunsStore();
-  const snapshotCollector = collectSnapshot || (() => collectGovernanceProtocolSnapshot({ env }));
-  const pinner = pinJson || (isGovernanceIpfsConfigured(env) ? createGovernanceIpfsPinner({ env, fetchImpl }) : null);
+  const snapshotCollector =
+    collectSnapshot || (() => collectGovernanceProtocolSnapshot({ env }));
+  const pinner =
+    pinJson ||
+    (isGovernanceIpfsConfigured(env)
+      ? createGovernanceIpfsPinner({ env, fetchImpl })
+      : null);
   const chatPost = postToHiveChat || postGovernanceMessageToHiveChat;
   const reconcile =
     triggerReconcile ||
     ((run, opts) => {
-      void reconcileGovernanceVastRun(run, { store, env, fetchImpl, ...opts }).catch((err) => {
-        console.warn("governance_vast_bg_reconcile_failed", { runId: run?.run_id, error: err?.message });
+      void reconcileGovernanceVastRun(run, {
+        store,
+        env,
+        fetchImpl,
+        ...opts,
+      }).catch((err) => {
+        console.warn("governance_vast_bg_reconcile_failed", {
+          runId: run?.run_id,
+          error: err?.message,
+        });
       });
     });
 
@@ -117,7 +165,8 @@ export async function handleHiveGovernanceRunsRoute({
         entry001: GOVERNANCE_ENTRY_001,
         profile: DEEPINFER_GOVERNANCE_PROFILE,
         canManage: Boolean(access?.ok),
-        mutationsEnabled: env.TASKNODE_HIVE_GOVERNANCE_MUTATIONS_ENABLED === "true",
+        mutationsEnabled:
+          env.TASKNODE_HIVE_GOVERNANCE_MUTATIONS_ENABLED === "true",
         vastConfigured: isVastGovernanceConfigured(env),
         ipfsConfigured: isGovernanceIpfsConfigured(env),
         rolling30DayReservedUsd: rolling30d,
@@ -171,12 +220,18 @@ export async function handleHiveGovernanceRunsRoute({
         json(res, 409, { ok: false, error: "governance_run_stopped" });
         return true;
       }
+      const turns = await store.listTurns(run.run_id);
       json(res, 200, {
         ok: true,
         run_id: run.run_id,
         role,
+        stop: false,
+        deadline_unix: Math.floor(
+          (Date.parse(run.deadline_at || 0) || 0) / 1000,
+        ),
         packet_sha256: run.packet_sha256,
         question_prompt: run.packet_json?.question_prompt || run.question_text,
+        turns: hostTurnList(turns),
         model_id: run.model_id,
         model_revision: run.model_revision,
       });
@@ -196,7 +251,11 @@ export async function handleHiveGovernanceRunsRoute({
         return true;
       }
       const body = await readJson(req, 64 * 1024);
-      const role = resolveAuthenticatedHostRole(run, req, String(body?.role || ""));
+      const role = resolveAuthenticatedHostRole(
+        run,
+        req,
+        String(body?.role || ""),
+      );
       if (!role) {
         json(res, 401, { ok: false, error: "governance_host_token_invalid" });
         return true;
@@ -213,7 +272,10 @@ export async function handleHiveGovernanceRunsRoute({
 
       let nextState = run.state;
       let patch = { hosts_json: hosts };
-      if (!run.stop_requested_at && run.outcome === "pending") {
+      if (
+        !run.stop_requested_at &&
+        (run.outcome === "pending" || run.outcome === "verified")
+      ) {
         if (stage === "error") {
           nextState = "stopping";
           patch = {
@@ -224,10 +286,28 @@ export async function handleHiveGovernanceRunsRoute({
             stop_reason: `host_${role}_error`,
             public_reason: `Host ${role} reported failure: ${detail || "error"}. Releasing both hosts.`,
           };
+        } else if (stage === "ready") {
+          // The model is loaded and waiting. The hosts stay up until the founder stops them.
+          const turns = await store.listTurns(run.run_id);
+          const bothReady =
+            hosts.primary.stage === "ready" && hosts.replay.stage === "ready";
+          if (
+            bothReady &&
+            !turns.some((t) => t.status === "pending") &&
+            run.state !== "ready"
+          ) {
+            nextState = "ready";
+            patch.state = "ready";
+            patch.public_reason =
+              "Servers are up and ready for the next question";
+          }
         } else if (stage === "running") {
           nextState = "running";
           patch.state = "running";
-        } else if (["booting", "downloading", "loading"].includes(stage) && run.state !== "running") {
+        } else if (
+          ["booting", "downloading", "loading"].includes(stage) &&
+          run.state !== "running"
+        ) {
           nextState = "loading";
           patch.state = "loading";
         }
@@ -253,16 +333,36 @@ export async function handleHiveGovernanceRunsRoute({
         return true;
       }
       const body = await readJson(req, 16 * 1024 * 1024);
-      const role = resolveAuthenticatedHostRole(run, req, String(body?.role || ""));
+      const role = resolveAuthenticatedHostRole(
+        run,
+        req,
+        String(body?.role || ""),
+      );
       if (!role) {
         json(res, 401, { ok: false, error: "governance_host_token_invalid" });
         return true;
       }
-      if (run.stop_requested_at && run.outcome === "cancelled") {
-        json(res, 409, { ok: false, error: "governance_run_cancelled" });
+      if (run.stop_requested_at) {
+        json(res, 409, { ok: false, error: "governance_run_stopped" });
         return true;
       }
-      const incoming = body?.receipts && typeof body.receipts === "object" ? body.receipts : {};
+      if (body?.turnId) {
+        const result = await recordGovernanceTurnReceipts({
+          store,
+          run,
+          role,
+          body,
+          pinner,
+          chatPost,
+          env,
+        });
+        json(res, result.status, result.json);
+        return true;
+      }
+      const incoming =
+        body?.receipts && typeof body.receipts === "object"
+          ? body.receipts
+          : {};
       const receipts = { ...(run.receipts_json || {}) };
       let addedCount = 0;
       for (let rank = 0; rank < 4; rank += 1) {
@@ -278,8 +378,10 @@ export async function handleHiveGovernanceRunsRoute({
       };
       hosts[role].ranks_received = addedCount;
       hosts[role].stage = "uploaded_receipts";
-      if (body?.host?.machine_id) hosts[role].machine_id = Number(body.host.machine_id);
-      if (Array.isArray(body?.host?.gpu_uuids)) hosts[role].gpu_uuids = body.host.gpu_uuids;
+      if (body?.host?.machine_id)
+        hosts[role].machine_id = Number(body.host.machine_id);
+      if (Array.isArray(body?.host?.gpu_uuids))
+        hosts[role].gpu_uuids = body.host.gpu_uuids;
 
       const check = verifyDualHostRankReceipts(receipts, {
         expectedModelRevision: run.model_revision,
@@ -297,7 +399,12 @@ export async function handleHiveGovernanceRunsRoute({
           summary: `Received ${addedCount} rank receipts from ${role} host (${check.present_count}/8 total; waiting for peer host)`,
           payload: { role, present_count: check.present_count },
         });
-        json(res, 200, { ok: true, complete: false, present_count: check.present_count, state: updated.state });
+        json(res, 200, {
+          ok: true,
+          complete: false,
+          present_count: check.present_count,
+          state: updated.state,
+        });
         return true;
       }
 
@@ -318,7 +425,12 @@ export async function handleHiveGovernanceRunsRoute({
           payload: { reason: check.reason },
         });
         reconcile(failed, {});
-        json(res, 200, { ok: true, complete: true, verified: false, reason: check.reason });
+        json(res, 200, {
+          ok: true,
+          complete: true,
+          verified: false,
+          reason: check.reason,
+        });
         return true;
       }
 
@@ -351,11 +463,14 @@ export async function handleHiveGovernanceRunsRoute({
               packet: run.packet_json,
               receipts,
             },
-            { name: `${run.run_id}-verified-bundle.json` }
+            { name: `${run.run_id}-verified-bundle.json` },
           );
           bundleCid = pinned?.cid || "";
         } catch (err) {
-          console.warn("governance_bundle_pin_failed", { runId: run.run_id, error: err?.message });
+          console.warn("governance_bundle_pin_failed", {
+            runId: run.run_id,
+            error: err?.message,
+          });
         }
       }
 
@@ -374,7 +489,8 @@ export async function handleHiveGovernanceRunsRoute({
         entry_sha256: entrySha256,
         stop_requested_at: new Date().toISOString(),
         stop_reason: "verified_complete",
-        public_reason: "Verified · 8/8 GPU ranks byte-identical across 2 distinct physical 4x B200 hosts",
+        public_reason:
+          "Verified · 8/8 GPU ranks byte-identical across 2 distinct physical 4x B200 hosts",
       });
       await store.appendRunEvent(run.run_id, {
         state: "verified",
@@ -389,20 +505,38 @@ export async function handleHiveGovernanceRunsRoute({
       await chatPost({
         channelId: run.channel_id || HIVE_GROUP_ID,
         replyTo: run.packet_json?.reply_to_event_id || "",
-        content: formatVerifiedGovernanceChatPost({ run: verified, check, entrySha256, bundleCid }),
+        content: formatVerifiedGovernanceChatPost({
+          run: verified,
+          check,
+          entrySha256,
+          bundleCid,
+        }),
         env,
       }).catch((err) => {
-        console.warn("governance_verified_chat_post_failed", { runId: run.run_id, error: err?.message });
+        console.warn("governance_verified_chat_post_failed", {
+          runId: run.run_id,
+          error: err?.message,
+        });
       });
       reconcile(verified, {});
-      json(res, 200, { ok: true, complete: true, verified: true, entry_sha256: entrySha256, bundle_cid: bundleCid });
+      json(res, 200, {
+        ok: true,
+        complete: true,
+        verified: true,
+        entry_sha256: entrySha256,
+        bundle_cid: bundleCid,
+      });
       return true;
     }
 
     // All operator mutations below are strictly founder-only (goodalexander stable account ID).
     const access = await checkFounderAccess(session, { env });
     if (!access.ok) {
-      json(res, access.status || 403, { ok: false, error: access.error, message: access.message });
+      json(res, access.status || 403, {
+        ok: false,
+        error: access.error,
+        message: access.message,
+      });
       return true;
     }
 
@@ -412,8 +546,11 @@ export async function handleHiveGovernanceRunsRoute({
       const quote = await quoteDualB200Pair({
         env,
         fetchImpl,
-        spendCeilingUsd: body?.spendCeilingUsd ?? DEEPINFER_GOVERNANCE_PROFILE.default_spend_ceiling_usd,
-        maxHostDphUsd: body?.maxHostDphUsd ?? DEEPINFER_GOVERNANCE_PROFILE.max_host_dph_usd,
+        spendCeilingUsd:
+          body?.spendCeilingUsd ??
+          DEEPINFER_GOVERNANCE_PROFILE.default_spend_ceiling_usd,
+        maxHostDphUsd:
+          body?.maxHostDphUsd ?? DEEPINFER_GOVERNANCE_PROFILE.max_host_dph_usd,
       });
       const rolling30d = await store.getRolling30DayReservedUsd();
       json(res, 200, {
@@ -443,7 +580,10 @@ export async function handleHiveGovernanceRunsRoute({
         json(res, 404, { ok: false, error: "governance_run_not_found" });
         return true;
       }
-      const receipts = run.receipts_json && typeof run.receipts_json === "object" ? run.receipts_json : {};
+      const receipts =
+        run.receipts_json && typeof run.receipts_json === "object"
+          ? run.receipts_json
+          : {};
       const check = verifyDualHostRankReceipts(receipts, {
         expectedModelRevision: run.model_revision,
         expectedNativeProfileSha256: "",
@@ -452,7 +592,8 @@ export async function handleHiveGovernanceRunsRoute({
         json(res, 409, {
           ok: false,
           error: "governance_reverify_failed",
-          reason: check.reason || `incomplete_receipts:${check.present_count || 0}/8`,
+          reason:
+            check.reason || `incomplete_receipts:${check.present_count || 0}/8`,
           message: `Stored receipts did not pass 8/8 byte-identity verification (${check.reason || "incomplete"}).`,
         });
         return true;
@@ -486,15 +627,20 @@ export async function handleHiveGovernanceRunsRoute({
               packet: run.packet_json,
               receipts,
             },
-            { name: `${run.run_id}-verified-bundle.json` }
+            { name: `${run.run_id}-verified-bundle.json` },
           );
           bundleCid = pinned?.cid || "";
         } catch (err) {
-          console.warn("governance_reverify_bundle_pin_failed", { runId: run.run_id, error: err?.message });
+          console.warn("governance_reverify_bundle_pin_failed", {
+            runId: run.run_id,
+            error: err?.message,
+          });
         }
       }
 
-      const targetChannelId = String(body?.channelId || run.channel_id || HIVE_GROUP_ID).trim() || HIVE_GROUP_ID;
+      const targetChannelId =
+        String(body?.channelId || run.channel_id || HIVE_GROUP_ID).trim() ||
+        HIVE_GROUP_ID;
       const verified = await store.updateRun(run.run_id, {
         outcome: "verified",
         channel_id: targetChannelId,
@@ -506,7 +652,8 @@ export async function handleHiveGovernanceRunsRoute({
         rendered_prompt_sha256: check.rendered_prompt_sha256,
         bundle_cid: bundleCid,
         entry_sha256: entrySha256,
-        public_reason: "Verified · 8/8 GPU ranks byte-identical across 2 distinct physical 4x B200 hosts",
+        public_reason:
+          "Verified · 8/8 GPU ranks byte-identical across 2 distinct physical 4x B200 hosts",
       });
       await store.appendRunEvent(run.run_id, {
         state: "verified",
@@ -525,9 +672,17 @@ export async function handleHiveGovernanceRunsRoute({
         chatResult = await chatPost({
           channelId: targetChannelId,
           replyTo: run.packet_json?.reply_to_event_id || "",
-          content: formatVerifiedGovernanceChatPost({ run: verified, check, entrySha256, bundleCid }),
+          content: formatVerifiedGovernanceChatPost({
+            run: verified,
+            check,
+            entrySha256,
+            bundleCid,
+          }),
           env,
-        }).catch((err) => ({ posted: false, reason: err?.message || "chat_post_failed" }));
+        }).catch((err) => ({
+          posted: false,
+          reason: err?.message || "chat_post_failed",
+        }));
       }
       const events = await store.listRunEvents(run.run_id);
       json(res, 200, {
@@ -567,20 +722,42 @@ export async function handleHiveGovernanceRunsRoute({
     // Operator POST /api/hive/governance/runs — start paid dual-4xB200 DeepInfer Vast run
     if (!parts.runId && !parts.action) {
       const body = await readJson(req, 512 * 1024);
-      const title = String(body?.title || "").trim().slice(0, 240);
-      const questionText = String(body?.questionText || "").trim().slice(0, 18_000);
-      const idempotencyKey = String(body?.idempotencyKey || "").trim().slice(0, 120);
-      const spendCeilingUsd = Number(body?.spendCeilingUsd ?? DEEPINFER_GOVERNANCE_PROFILE.default_spend_ceiling_usd);
+      const title = String(body?.title || "")
+        .trim()
+        .slice(0, 240);
+      const questionText = String(body?.questionText || "")
+        .trim()
+        .slice(0, 18_000);
+      const idempotencyKey = String(body?.idempotencyKey || "")
+        .trim()
+        .slice(0, 120);
+      const spendCeilingUsd = Number(
+        body?.spendCeilingUsd ??
+          DEEPINFER_GOVERNANCE_PROFILE.default_spend_ceiling_usd,
+      );
 
       if (!title || !questionText) {
-        json(res, 400, { ok: false, error: "governance_question_required", message: "Title and governance question/evidence are required." });
+        json(res, 400, {
+          ok: false,
+          error: "governance_question_required",
+          message: "Title and governance question/evidence are required.",
+        });
         return true;
       }
       if (!idempotencyKey) {
-        json(res, 400, { ok: false, error: "governance_idempotency_key_required", message: "An idempotency key is required to prevent duplicate GPU rentals." });
+        json(res, 400, {
+          ok: false,
+          error: "governance_idempotency_key_required",
+          message:
+            "An idempotency key is required to prevent duplicate GPU rentals.",
+        });
         return true;
       }
-      if (!Number.isFinite(spendCeilingUsd) || spendCeilingUsd <= 20 || spendCeilingUsd > DEEPINFER_GOVERNANCE_PROFILE.max_spend_ceiling_usd) {
+      if (
+        !Number.isFinite(spendCeilingUsd) ||
+        spendCeilingUsd <= 20 ||
+        spendCeilingUsd > DEEPINFER_GOVERNANCE_PROFILE.max_spend_ceiling_usd
+      ) {
         json(res, 400, {
           ok: false,
           error: "governance_spend_ceiling_invalid",
@@ -592,20 +769,44 @@ export async function handleHiveGovernanceRunsRoute({
       // Re-check quote freshness and validate distinct physical machines
       const quote = body?.quote;
       if (!quote?.hosts?.primary?.offer_id || !quote?.hosts?.replay?.offer_id) {
-        json(res, 400, { ok: false, error: "governance_quote_required", message: "Obtain a fresh live 2x 4xB200 Vast quote before starting a GPU run." });
+        json(res, 400, {
+          ok: false,
+          error: "governance_quote_required",
+          message:
+            "Obtain a fresh live 2x 4xB200 Vast quote before starting a GPU run.",
+        });
         return true;
       }
-      if (Number(quote.hosts.primary.machine_id) === Number(quote.hosts.replay.machine_id)) {
-        json(res, 400, { ok: false, error: "governance_quote_same_machine", message: "Primary and replay hosts must be distinct physical machines." });
+      if (
+        Number(quote.hosts.primary.machine_id) ===
+        Number(quote.hosts.replay.machine_id)
+      ) {
+        json(res, 400, {
+          ok: false,
+          error: "governance_quote_same_machine",
+          message:
+            "Primary and replay hosts must be distinct physical machines.",
+        });
         return true;
       }
-      if (!quote.quote_expires_at_utc || Date.parse(quote.quote_expires_at_utc) <= Date.now()) {
-        json(res, 409, { ok: false, error: "governance_quote_expired", message: "The Vast quote has expired. Refresh the quote to review current pricing before starting." });
+      if (
+        !quote.quote_expires_at_utc ||
+        Date.parse(quote.quote_expires_at_utc) <= Date.now()
+      ) {
+        json(res, 409, {
+          ok: false,
+          error: "governance_quote_expired",
+          message:
+            "The Vast quote has expired. Refresh the quote to review current pricing before starting.",
+        });
         return true;
       }
 
       const rolling30d = await store.getRolling30DayReservedUsd();
-      if (rolling30d + spendCeilingUsd > DEEPINFER_GOVERNANCE_PROFILE.rolling_30d_cap_usd) {
+      if (
+        rolling30d + spendCeilingUsd >
+        DEEPINFER_GOVERNANCE_PROFILE.rolling_30d_cap_usd
+      ) {
         json(res, 409, {
           ok: false,
           error: "governance_30d_budget_exceeded",
@@ -615,12 +816,21 @@ export async function handleHiveGovernanceRunsRoute({
       }
 
       // Freeze live L1 snapshot + canonical question packet
-      const snapshot = body?.snapshotInput?.live ? body.snapshotInput : await snapshotCollector().catch(() => ({}));
-      const questionPrompt = buildQuestionPrompt({ title, questionText, snapshot });
+      const snapshot = body?.snapshotInput?.live
+        ? body.snapshotInput
+        : await snapshotCollector().catch(() => ({}));
+      const questionPrompt = buildQuestionPrompt({
+        title,
+        questionText,
+        snapshot,
+      });
       const prevHead = await store.getLatestVerifiedHead();
       const runId = `govrun-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 8)}`;
-      const replyToEventId = String(body?.replyToEventId || "").trim().slice(0, 128);
-      const targetChannelId = String(body?.channelId || HIVE_GROUP_ID).trim() || HIVE_GROUP_ID;
+      const replyToEventId = String(body?.replyToEventId || "")
+        .trim()
+        .slice(0, 128);
+      const targetChannelId =
+        String(body?.channelId || HIVE_GROUP_ID).trim() || HIVE_GROUP_ID;
       const packet = {
         schema: "postfiat.governance-run-packet.v1",
         run_id: runId,
@@ -638,10 +848,14 @@ export async function handleHiveGovernanceRunsRoute({
       let packetCid = "";
       let snapshotCid = "";
       if (pinner) {
-        const pinnedPacket = await pinner(packet, { name: `${runId}-packet.json` });
+        const pinnedPacket = await pinner(packet, {
+          name: `${runId}-packet.json`,
+        });
         packetCid = pinnedPacket?.cid || "";
         if (snapshot && Object.keys(snapshot).length > 0) {
-          const pinnedSnap = await pinner(snapshot, { name: `${runId}-snapshot.json` });
+          const pinnedSnap = await pinner(snapshot, {
+            name: `${runId}-snapshot.json`,
+          });
           snapshotCid = pinnedSnap?.cid || "";
         }
       }
@@ -651,9 +865,11 @@ export async function handleHiveGovernanceRunsRoute({
       const combinedHourlyUsd = Number(quote.combined_hourly_usd || 0);
       const leaseHours = Math.min(
         DEEPINFER_GOVERNANCE_PROFILE.max_lease_hours,
-        Math.max(0.5, (spendCeilingUsd - 10) / Math.max(1, combinedHourlyUsd))
+        Math.max(0.5, (spendCeilingUsd - 10) / Math.max(1, combinedHourlyUsd)),
       );
-      const deadlineIso = new Date(Date.now() + leaseHours * 3_600_000).toISOString();
+      const deadlineIso = new Date(
+        Date.now() + leaseHours * 3_600_000,
+      ).toISOString();
 
       const hostsInit = {
         primary: {
@@ -700,7 +916,8 @@ export async function handleHiveGovernanceRunsRoute({
           prebuilt_id: DEEPINFER_GOVERNANCE_PROFILE.prebuilt_id,
           prebuilt_revision: DEEPINFER_GOVERNANCE_PROFILE.prebuilt_revision,
           image_digest: DEEPINFER_GOVERNANCE_PROFILE.image_digest,
-          native_profile_sha256: DEEPINFER_GOVERNANCE_PROFILE.native_profile_sha256,
+          native_profile_sha256:
+            DEEPINFER_GOVERNANCE_PROFILE.native_profile_sha256,
           packet_json: packet,
           packet_sha256: packetSha256,
           packet_cid: packetCid,
@@ -717,7 +934,8 @@ export async function handleHiveGovernanceRunsRoute({
             replay: sha256Hex(replayToken),
           },
           prev_entry_sha256: prevHead,
-          public_reason: "Requested · acquiring 2 independent 4x B200 Vast hosts",
+          public_reason:
+            "Requested · acquiring 2 independent 4x B200 Vast hosts",
         },
         {
           state: "requested",
@@ -728,25 +946,41 @@ export async function handleHiveGovernanceRunsRoute({
             packet_sha256: packetSha256,
             packet_cid: packetCid,
           },
-        }
+        },
       );
 
       if (created) {
         const launchTokens = { primary: primaryToken, replay: replayToken };
         stashLaunchHostTokens(run.run_id, launchTokens);
+        // The uploaded description is the session brief. The first turn asks for a read of it;
+        // the servers then stay up for follow-up questions in Hive Chat.
+        await queueGovernanceTurn({
+          store,
+          run,
+          eventId: replyToEventId,
+          questionText: "Give your opening read of the session brief.",
+          snapshot,
+          pinner,
+          channelId: targetChannelId,
+        });
         reconcile(run, { launchTokens });
         await chatPost({
           channelId: targetChannelId,
           replyTo: replyToEventId,
           content: [
-            `🏛️ @governance started dual 4× B200 DeepInfer run ${run.run_id}`,
-            `Topic: ${title}`,
-            `Machines: #${hostsInit.primary.machine_id} & #${hostsInit.replay.machine_id} · $${combinedHourlyUsd.toFixed(2)}/hr quoted · Cap $${spendCeilingUsd}`,
-            `Answer will post directly here once all 8 GPU ranks verify byte-identical (typically ~15 min).`,
+            "🏛️ @governance",
+            "",
+            `The session brief "${title}" is pinned${packetCid ? ` (IPFS ${packetCid})` : ""}.`,
+            "Starting two GPU servers. This takes about 15 minutes, once. I will post my opening read here.",
+            `After that they stay up for follow-up questions. They cost $${combinedHourlyUsd.toFixed(2)} an hour.`,
+            'They shut down when you send "@governance stop", or after an hour with no question.',
           ].join("\n"),
           env,
         }).catch((err) => {
-          console.warn("governance_start_chat_post_failed", { runId: run.run_id, error: err?.message });
+          console.warn("governance_start_chat_post_failed", {
+            runId: run.run_id,
+            error: err?.message,
+          });
         });
       }
 

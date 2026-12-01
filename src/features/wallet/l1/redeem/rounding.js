@@ -9,10 +9,22 @@ export function vaultSafetyActivationHeight(pool) {
   return height > 0n ? height : null;
 }
 
+export function effectiveVaultSafetyActivationHeight(...pools) {
+  let effective = null;
+  for (const pool of pools) {
+    const height = vaultSafetyActivationHeight(pool);
+    if (height !== null && (effective === null || height < effective)) effective = height;
+  }
+  return effective;
+}
+
+export function redeemBaseRoundingForActivation(activation, executionHeight) {
+  if (activation === null || activation === undefined || executionHeight === undefined || executionHeight === null) return "ceil";
+  return integer(executionHeight, "Execution height") >= integer(activation, "Vault safety activation height") ? "floor" : "ceil";
+}
+
 export function redeemBaseRounding(pool, executionHeight) {
-  const activation = vaultSafetyActivationHeight(pool);
-  if (activation === null || executionHeight === undefined || executionHeight === null) return "ceil";
-  return integer(executionHeight, "Execution height") >= activation ? "floor" : "ceil";
+  return redeemBaseRoundingForActivation(vaultSafetyActivationHeight(pool), executionHeight);
 }
 
 export function redeemMinimumRounding(pool) {

@@ -54,11 +54,15 @@ export default function RedeemTab({ client, onNavigate, marketConfig }) {
   if (overReserve && data.state?.nav) {
     const typed = /^(0|[1-9][0-9]*)(?:\.([0-9]{1,6}))?$/.exec(quantity.trim());
     if (typed) {
-      const atoms = BigInt(typed[1]) * SCALE + BigInt((typed[2] || "").padEnd(6, "0"));
-      const nextHeight = data.state?.proof?.current_height != null ? integer(data.state.proof.current_height) + 1n : null;
-      const gross = redeemBaseAtoms(atoms, data.state.nav.nav_per_unit, SCALE, redeemBaseRounding(data.state.pool, nextHeight));
-      const holder = gross * BigInt(data.state.pool.redeem_multiplier_bps) / 10000n;
-      preview = { gross, holder, management: gross - holder, estimateOnly: true };
+      try {
+        const atoms = BigInt(typed[1]) * SCALE + BigInt((typed[2] || "").padEnd(6, "0"));
+        const nextHeight = data.state?.proof?.current_height != null ? integer(data.state.proof.current_height) + 1n : null;
+        const gross = redeemBaseAtoms(atoms, data.state.nav.nav_per_unit, SCALE, redeemBaseRounding(data.state.pool, nextHeight));
+        const holder = gross * BigInt(data.state.pool.redeem_multiplier_bps) / 10000n;
+        preview = { gross, holder, management: gross - holder, estimateOnly: true };
+      } catch {
+        preview = null;
+      }
     }
   }
   const nav = data?.state?.nav?.nav_per_unit;

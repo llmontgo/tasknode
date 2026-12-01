@@ -3,7 +3,7 @@ import { atoms, integer, nonce, resultOf, safeInteger } from '../market/amounts.
 import { SCALE } from '../market/constants.js';
 import { balanceDeltas, lineBalance, snapshot } from '../market/model.js';
 import { accountLine, planOfferSetup, trustPreflight, verifyTrust } from '../market/offer-setup.js';
-import { redeemBaseAtoms, redeemBaseRounding, redeemMinimumRounding } from '../redeem/rounding.js';
+import { effectiveVaultSafetyActivationHeight, redeemBaseAtoms, redeemBaseRounding, redeemBaseRoundingForActivation, redeemMinimumRounding } from '../redeem/rounding.js';
 const ceil = (a, b) => (a + b - 1n) / b;
 const bindings = ['route_epoch', 'policy_epoch', 'policy_hash', 'pricing_nav_epoch', 'pricing_reserve_packet_hash'];
 export function primaryReady(config, state) {
@@ -81,7 +81,7 @@ export async function verifyPrimary(client, config, plan, step, before, after, r
   const due = BigInt(q.due ?? 0);
   if (step.kind === 'redeem') {
     const execHeight = committed.block?.header?.height ?? committed.receipt?.block_height ?? receipt.block_height ?? after.proof?.current_height;
-    const rounding = redeemBaseRounding(after.pool ?? before.pool, execHeight);
+    const rounding = redeemBaseRoundingForActivation(effectiveVaultSafetyActivationHeight(after.pool, before.pool), execHeight);
     amt = integer(step.intent.operation.nav_amount_atoms);
     gross = redeemBaseAtoms(amt, integer(before.nav.nav_per_unit), SCALE, rounding);
     holder = gross * integer(before.pool.redeem_multiplier_bps) / 10000n;
@@ -110,6 +110,7 @@ export function subscriberQuote(config, state, quantity, address) {
   const minGross = redeemBaseAtoms(amount, nav, SCALE, minimumRounding);
   if (amount < integer(p.min_order_atoms) || amount > integer(p.max_order_atoms) || amount > integer(p.available_redeem_atoms) || gross > integer(sourceCustody(config, state).principal_atoms)) throw new Error('The matching PFUSDC reserve or route capacity cannot cover this cash-in');
   const holder = gross * bps / 10000n, minHolder = minGross * bps / 10000n, line = accountLine(state, config.market_quote_asset_id);
+  if (holder === 0n || minHolder === 0n) throw new Error('Cash-in amount is too small to settle');
   if (!line || line.frozen || integer(line.limit) < lineBalance(state.balances.assets, config.market_quote_asset_id) + holder) throw new Error('Increase the PFUSDC receiving limit before cashing in');
   return { amount: safeInteger(amount), gross: safeInteger(gross), holder: safeInteger(holder), minHolder: safeInteger(minHolder), baseRounding, fee: safeInteger(gross - holder), feeBps: Number(10000n - bps), expiry: safeInteger(height + 100n < end ? height + 100n : end) };
 }

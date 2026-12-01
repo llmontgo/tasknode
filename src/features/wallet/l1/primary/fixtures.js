@@ -39,6 +39,7 @@ export function fixture() {
       }
       if (op.operation === 'pftl_uniswap_order_release') { const r = reservations.get(op.reservation_id); if (r.subscribed) pool.export_entitlement_count--; else { cash.balance += r.max_settlement_value_atoms; pool.active_reservation_count--; } reservations.delete(op.reservation_id); }
       if (op.operation === 'pftl_uniswap_primary_redeem') {
+        if (op.min_settlement_value_atoms <= 0) throw Error('pftl_uniswap_primary_redeem: min_settlement_value_atoms must be positive');
         const amount = op.nav_amount_atoms, gross = Number(redeemBaseAtoms(amount, state.nav.nav_per_unit, SCALE, redeemBaseRounding(pool, execHeight)));
         const holder = Number(BigInt(gross) * BigInt(pool.redeem_multiplier_bps) / 10000n), fee = gross - holder;
         if (holder < op.min_settlement_value_atoms) throw Error('pftl_uniswap_redemption_unavailable: redemption output is below min_settlement_value_atoms');

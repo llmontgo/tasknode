@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { config, address, fixture } from './fixtures.js';
 import { creationQuote, defaultBuyMode, createPlan, primaryPreflight, subscriberQuote, subscriberRedeem, verifyPrimary } from './model.js';
 import { snapshot } from '../market/model.js';
-import { NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD, divideRounded, redeemBaseAtoms, redeemBaseRounding, redeemMinimumRounding, vaultSafetyActivationHeight } from '../redeem/rounding.js';
+import { NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD, divideRounded, effectiveVaultSafetyActivationHeight, redeemBaseAtoms, redeemBaseRounding, redeemMinimumRounding, vaultSafetyActivationHeight } from '../redeem/rounding.js';
 
 test('creation rounds NAV principal and fee upward, respects exact bounds and source', () => {
   const { state } = fixture(); assert.deepEqual(creationQuote(config, state, '1'), { amount: 1000000, gross: 1000000, due: 1005000, fee: 5000, feeBps: 50, expiry: 110 });
@@ -58,12 +58,22 @@ test('rounding helpers follow navcoin_vault_safety_v1_activation_height semantic
   assert.equal(redeemBaseRounding(scheduled, 12n), 'floor');
   assert.equal(redeemBaseRounding(scheduled, null), 'ceil');
   assert.equal(redeemMinimumRounding(scheduled), 'floor');
+  assert.equal(divideRounded(0n, 1000000n, 'ceil'), 0n);
+  assert.equal(divideRounded(0n, 1000000n, 'floor'), 0n);
   assert.equal(divideRounded(1000002000001n, 1000000n, 'ceil'), 1000003n);
   assert.equal(divideRounded(1000002000001n, 1000000n, 'floor'), 1000002n);
   assert.equal(redeemBaseAtoms(1000001n, 1000001n, 1000000n, 'ceil'), 1000003n);
   assert.equal(redeemBaseAtoms(1000001n, 1000001n, 1000000n, 'floor'), 1000002n);
   assert.throws(() => divideRounded(10n, 0n, 'floor'), /zero/);
   assert.throws(() => divideRounded(10n, 2n, 'nearest'), /Unsupported rounding/);
+  for (const invalid of [-1, '-1', 12.5, Number.MAX_SAFE_INTEGER + 1, '']) {
+    assert.throws(() => vaultSafetyActivationHeight({ [NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD]: invalid }));
+  }
+  assert.equal(effectiveVaultSafetyActivationHeight(null, undefined, {}), null);
+  assert.equal(effectiveVaultSafetyActivationHeight({ [NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD]: 20 }, {}), 20n);
+  assert.equal(effectiveVaultSafetyActivationHeight({}, { [NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD]: 20 }), 20n);
+  assert.equal(effectiveVaultSafetyActivationHeight({ [NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD]: 15 }, { [NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD]: 20 }), 15n);
+  assert.equal(effectiveVaultSafetyActivationHeight({ [NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD]: 20 }, { [NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD]: 15 }), 15n);
 });
 test('subscriber redeem follows vault safety activation height while creation stays ceil', async () => {
   const setupTracked = (activationHeight, height = 10) => {
@@ -114,17 +124,55 @@ test('subscriber redeem follows vault safety activation height while creation st
     assert.equal(verified.deltas.PFUSDC, '999501');
     assert.equal(verified.feeRetained, '501');
   }
-  // Pre-activation execution (block 11 < H=12) still verifies as ceil even if snapshot reads block 12.
+  // Pre-activation execution (block 11 < H=12) still verifies as ceil even if snapshot reads block 12
+  // and receipt omits block_height (relying solely on committed.block.header.height from tx RPC).
   {
     const { client, state } = setupTracked(12, 10);
     const before = await snapshot(client, config);
     const { quote, intent } = subscriberRedeem(config, before, '1.000001', address);
     const result = await client.submit(intent);
     assert.equal(result.receipt.block_height, 11);
+    const receiptWithoutHeight = { tx_id: result.txId, accepted: true, code: 'accepted' };
+    const baseCall = client.call;
+    client.call = async (method, params) => {
+      const res = await baseCall(method, params);
+      if (method === 'tx') return { ...res, receipt: receiptWithoutHeight };
+      return res;
+    };
     state.proof.current_height = 12;
     const after = await snapshot(client, config);
-    const verified = await verifyPrimary(client, config, { quote }, { kind: 'redeem', intent }, before, after, result.receipt, result.txId);
+    const verified = await verifyPrimary(client, config, { quote }, { kind: 'redeem', intent }, before, after, receiptWithoutHeight, result.txId);
     assert.equal(verified.deltas.PFUSDC, '999502');
+  }
+  // Effective activation across before.pool and after.pool: unset in before, set in after (and vice versa).
+  {
+    const { client, state } = setupTracked(undefined, 10);
+    const before = await snapshot(client, config);
+    const { quote, intent } = subscriberRedeem(config, before, '1.000001', address);
+    intent.operation.min_settlement_value_atoms = 999501;
+    state.pool[NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD] = 12;
+    state.proof.current_height = 11;
+    const result = await client.submit(intent);
+    const after = await snapshot(client, config);
+    const verified = await verifyPrimary(client, config, { quote }, { kind: 'redeem', intent }, before, after, result.receipt, result.txId);
+    assert.equal(verified.deltas.PFUSDC, '999501');
+    const afterOmittingH = structuredClone(after);
+    delete afterOmittingH.pool[NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD];
+    const beforeWithH = structuredClone(before);
+    beforeWithH.pool[NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD] = 12;
+    const verifiedMixedNode = await verifyPrimary(client, config, { quote }, { kind: 'redeem', intent }, beforeWithH, afterOmittingH, result.receipt, result.txId);
+    assert.equal(verifiedMixedNode.deltas.PFUSDC, '999501');
+  }
+  // Dust redemption where ceil holder === 1n and floor minHolder === 0n must reject when H is scheduled.
+  {
+    const { state } = setupTracked(15, 10);
+    state.pool.min_order_atoms = 1;
+    assert.throws(() => subscriberQuote(config, state, '0.000001', address), /too small to settle/);
+    assert.throws(() => subscriberRedeem(config, state, '0.000001', address), /too small to settle/);
+    delete state.pool[NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD];
+    const dustBeforeSchedule = subscriberQuote(config, state, '0.000001', address);
+    assert.equal(dustBeforeSchedule.holder, 1);
+    assert.equal(dustBeforeSchedule.minHolder, 1);
   }
   // (d) Active H (current_height + 1 >= H): floor quote and floor min.
   {

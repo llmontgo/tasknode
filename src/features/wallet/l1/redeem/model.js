@@ -1,7 +1,7 @@
 import { SCALE } from "../market/constants.js";
 import { atoms, integer, safeInteger, nonce } from "../market/amounts.js";
 import { balanceDeltas, lineBalance } from "../market/model.js";
-import { redeemBaseAtoms, redeemBaseRounding, redeemMinimumRounding, vaultSafetyActivationHeight } from "./rounding.js";
+import { effectiveVaultSafetyActivationHeight, redeemBaseAtoms, redeemBaseRounding, redeemBaseRoundingForActivation, redeemMinimumRounding, vaultSafetyActivationHeight } from "./rounding.js";
 export function facilityReady(config, state) {
   if (config.redemption_mode === "unsupported") throw new Error("Native cash-in is not supported by this wallet for this route; use the order book");
   if (!config.g1_passed) throw new Error("Redemption facility is blocked until G1 deployment is verified");
@@ -21,7 +21,8 @@ export function redemptionQuote(config, state, quantity) {
   const baseRounding = redeemBaseRounding(pool, height + 1n), minimumRounding = redeemMinimumRounding(pool);
   const gross = redeemBaseAtoms(amount, nav, SCALE, baseRounding), holder = gross * bps / 10000n, management = gross - holder;
   const minGross = redeemBaseAtoms(amount, nav, SCALE, minimumRounding), minHolder = minGross * bps / 10000n;
-  if (gross > integer(pool.settlement_reserve_atoms) || holder === 0n) throw new Error("Reserve cannot cover this redemption");
+  if (gross > integer(pool.settlement_reserve_atoms)) throw new Error("Reserve cannot cover this redemption");
+  if (holder === 0n || minHolder === 0n) throw new Error("Redemption amount is too small to settle");
   return { amount: safeInteger(amount), gross: safeInteger(gross), holder: safeInteger(holder), minHolder: safeInteger(minHolder), baseRounding, management: safeInteger(management), feeBps: Number(10000n - bps), expiry: safeInteger(height + 100n < expiry ? height + 100n : expiry - 1n) };
 }
 export function buildRedeem(config, address, state, quantity, redemptionNonce = nonce()) {
@@ -53,7 +54,7 @@ export function verifyRedeem(config, intent, before, after, receipt) {
   if (credit.settlement_recipient !== op.settlement_recipient || credit.spread_recipient !== config.management_address || credit.settlement_asset_id !== config.pfusdc_asset_id) throw new Error("Redemption credit recipients or payout asset mismatch");
   const holder = integer(credit.settlement_value_atoms), management = integer(credit.spread_value_atoms), gross = holder + management;
   const execHeight = receipt.block_height ?? after.proof?.current_height ?? (integer(before.proof.current_height) + 1n);
-  const expectedGross = redeemBaseAtoms(integer(op.nav_amount_atoms), integer(before.nav.nav_per_unit), SCALE, redeemBaseRounding(after.pool ?? before.pool, execHeight));
+  const expectedGross = redeemBaseAtoms(integer(op.nav_amount_atoms), integer(before.nav.nav_per_unit), SCALE, redeemBaseRoundingForActivation(effectiveVaultSafetyActivationHeight(after.pool, before.pool), execHeight));
   const expectedHolder = expectedGross * integer(before.pool.redeem_multiplier_bps) / 10000n;
   if (gross !== expectedGross || holder !== expectedHolder || holder < integer(op.min_settlement_value_atoms)) throw new Error("Receipt credits do not match the reviewed NAV-minus-fee quote");
   const deltas = balanceDeltas(before, after, config);

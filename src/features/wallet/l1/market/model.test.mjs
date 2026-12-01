@@ -219,6 +219,33 @@ test("two-credit redemption rounding follows vault safety activation height acro
     const receipt = { block_height: 104, redemption_settlement: { settlement_asset_id: config.pfusdc_asset_id, settlement_recipient: bob, spread_recipient: config.management_address, settlement_value_atoms: 998_002, spread_value_atoms: 2_001 } };
     assert.match(verifyRedeem(config, intent, before, after, receipt).message, /verified/);
   }
+  // Effective activation across before.pool and after.pool: unset in before, set in after (and vice versa).
+  {
+    const before = withNav(undefined, 100);
+    const { intent } = buildRedeem(config, bob, before, "1.000001", nonce);
+    intent.operation.min_settlement_value_atoms = 998_001;
+    const after = withNav(105, 105);
+    after.balances.assets = lines(100_000_000 - 1_000_001, 200_000_000 + 998_001);
+    after.managementLines = lines(0, 2_001);
+    after.supply -= 1_000_001;
+    after.pool.settlement_reserve_atoms -= 1_000_002;
+    const receipt = { block_height: 105, redemption_settlement: { settlement_asset_id: config.pfusdc_asset_id, settlement_recipient: bob, spread_recipient: config.management_address, settlement_value_atoms: 998_001, spread_value_atoms: 2_001 } };
+    assert.match(verifyRedeem(config, intent, before, after, receipt).message, /verified/);
+    const beforeWithH = withNav(105, 100);
+    const afterOmittingH = structuredClone(after);
+    delete afterOmittingH.pool[NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD];
+    assert.match(verifyRedeem(config, intent, beforeWithH, afterOmittingH, receipt).message, /verified/);
+  }
+  // Dust redemption where ceil holder === 1n and floor minHolder === 0n must reject when H is scheduled.
+  {
+    const s = withNav(105, 100);
+    assert.throws(() => redemptionQuote(config, s, "0.000001"), /too small to settle/);
+    assert.throws(() => buildRedeem(config, bob, s, "0.000001", nonce), /too small to settle/);
+    delete s.pool[NAVCOIN_VAULT_SAFETY_ACTIVATION_FIELD];
+    const dustBeforeSchedule = redemptionQuote(config, s, "0.000001");
+    assert.equal(dustBeforeSchedule.holder, 1);
+    assert.equal(dustBeforeSchedule.minHolder, 1);
+  }
   // (d) Active H (current_height + 1 >= H): floor quote and floor min.
   {
     const s = withNav(105, 104);

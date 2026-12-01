@@ -8,7 +8,7 @@ import { ActionReview, PoolState, useNavcoin, WalletNotice } from "../market/ui.
 import { Amount, Card, CardHead, Notice, Skeleton } from "../ui.jsx";
 import { amount, percentFromBps, plainError } from "../format.js";
 import { buildRedeem, redeemPreflight, redemptionQuote, verifyRedeem } from "./model.js";
-import { redeemBaseAtoms, redeemBaseRounding } from "./rounding.js";
+import { confirmedRedeemHeight, effectiveVaultSafetyActivationHeight, redeemBaseAtoms, redeemBaseRounding } from "./rounding.js";
 const plain = atoms => units(atoms).replace(/\.?0+$/, "") || "0";
 export default function RedeemTab({ client, onNavigate, marketConfig }) {
   const { data, error, loading, refresh } = useNavcoin(client, false, marketConfig);
@@ -22,7 +22,7 @@ export default function RedeemTab({ client, onNavigate, marketConfig }) {
       setRequest({ id: crypto.randomUUID(), accountId: client.accountId, address: client.address, intent,
         title: "Cash in at NAV", symbol,
         successText: `${symbol} was retired at NAV and PFUSDC paid to this wallet from the reserve. Both credits and the reserve change match the receipt.`,
-        summary: [["You cash in", <Amount atoms={quote.amount} unit={symbol} />], ["Value at NAV", <Amount atoms={quote.gross} unit="PFUSDC" />], [`Cash-in fee (${percentFromBps(quote.feeBps)})`, <>−<Amount atoms={quote.management} unit="PFUSDC" /></>], ["You receive", <Amount atoms={quote.holder} unit="PFUSDC" />, true]],
+        summary: [["You cash in", <Amount atoms={quote.amount} unit={symbol} />], ["Value at NAV", <Amount atoms={quote.gross} unit="PFUSDC" />], [`Cash-in fee (${percentFromBps(quote.feeBps)})`, <>−<Amount atoms={quote.management} unit="PFUSDC" /></>], ["You receive", <Amount atoms={quote.holder} unit="PFUSDC" />, true], ...(quote.minHolder < quote.holder ? [["Signed minimum", <Amount atoms={quote.minHolder} unit="PFUSDC" />]] : [])],
         description: `${amount(quote.amount)} ${symbol} is retired. ${amount(quote.holder)} PFUSDC is paid to this wallet and the ${amount(quote.management)} PFUSDC fee to the ${symbol} manager, in one transaction.`,
         read: () => snapshot(client, data.config, { management: true }),
         preflight: (intent, current, prepared) => redeemPreflight(data.config, intent, current, prepared),
@@ -30,11 +30,11 @@ export default function RedeemTab({ client, onNavigate, marketConfig }) {
           // The generic receipt carries no payout detail; the facility receipt read holds both credits.
           let settlement = receipt.redemption_settlement;
           let blockHeight = receipt.block_height;
-          if (!settlement && txId) {
+          if (txId && (!settlement || (blockHeight == null && effectiveVaultSafetyActivationHeight(after.pool, before.pool) !== null))) {
             const facility = resultOf(await client.call("pftl_uniswap_receipt", { tx_id: txId }));
             if (facility?.tx_id !== txId || facility.accepted !== true || facility.owner !== client.address) throw new Error("Cash-in receipt does not match this transaction");
-            settlement = facility.consensus_receipt?.redemption_settlement;
-            blockHeight ??= facility?.block_height ?? facility?.consensus_receipt?.block_height;
+            settlement = facility.consensus_receipt?.redemption_settlement ?? settlement;
+            blockHeight = confirmedRedeemHeight(blockHeight, facility.block_height, facility.consensus_receipt?.block_height);
           }
           return verifyRedeem(data.config, intent, before, after, { ...receipt, block_height: blockHeight, redemption_settlement: settlement });
         },

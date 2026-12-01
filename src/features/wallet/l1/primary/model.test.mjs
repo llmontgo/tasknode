@@ -143,6 +143,12 @@ test('subscriber redeem follows vault safety activation height while creation st
     const after = await snapshot(client, config);
     const verified = await verifyPrimary(client, config, { quote }, { kind: 'redeem', intent }, before, after, receiptWithoutHeight, result.txId);
     assert.equal(verified.deltas.PFUSDC, '999502');
+    await assert.rejects(verifyPrimary(client, config, { quote }, { kind: 'redeem', intent }, before, after, { ...receiptWithoutHeight, block_height: 12 }, result.txId), /heights disagree/);
+    client.call = async (method, params) => {
+      const response = await baseCall(method, params);
+      return method === 'tx' ? { ...response, receipt: receiptWithoutHeight, block: {} } : response;
+    };
+    await assert.rejects(verifyPrimary(client, config, { quote }, { kind: 'redeem', intent }, before, after, receiptWithoutHeight, result.txId), /block height is unavailable/);
   }
   // Effective activation across before.pool and after.pool: unset in before, set in after (and vice versa).
   {

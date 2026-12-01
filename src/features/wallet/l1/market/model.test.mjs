@@ -206,6 +206,7 @@ test("two-credit redemption rounding follows vault safety activation height acro
     after.pool.settlement_reserve_atoms -= 1_000_002;
     const receipt = { block_height: 105, redemption_settlement: { settlement_asset_id: config.pfusdc_asset_id, settlement_recipient: bob, spread_recipient: config.management_address, settlement_value_atoms: 998_001, spread_value_atoms: 2_001 } };
     assert.match(verifyRedeem(config, intent, before, after, receipt).message, /verified/);
+    assert.throws(() => verifyRedeem(config, intent, before, after, { ...receipt, block_height: null }), /block height is unavailable/);
   }
   // Pre-activation execution at block 104 < H=105 verifies with ceil even if after.proof is at 105.
   {

@@ -1,7 +1,7 @@
 import { SCALE } from "../market/constants.js";
 import { atoms, integer, safeInteger, nonce } from "../market/amounts.js";
 import { balanceDeltas, lineBalance } from "../market/model.js";
-import { effectiveVaultSafetyActivationHeight, redeemBaseAtoms, redeemBaseRounding, redeemBaseRoundingForActivation, redeemMinimumRounding, vaultSafetyActivationHeight } from "./rounding.js";
+import { effectiveVaultSafetyActivationHeight, redeemBaseAtoms, redeemBaseRounding, confirmedRedeemRounding, redeemMinimumRounding, vaultSafetyActivationHeight } from "./rounding.js";
 export function facilityReady(config, state) {
   if (config.redemption_mode === "unsupported") throw new Error("Native cash-in is not supported by this wallet for this route; use the order book");
   if (!config.g1_passed) throw new Error("Redemption facility is blocked until G1 deployment is verified");
@@ -53,8 +53,7 @@ export function verifyRedeem(config, intent, before, after, receipt) {
   if (!credit) throw new Error("Accepted receipt lacks the two-credit redemption settlement");
   if (credit.settlement_recipient !== op.settlement_recipient || credit.spread_recipient !== config.management_address || credit.settlement_asset_id !== config.pfusdc_asset_id) throw new Error("Redemption credit recipients or payout asset mismatch");
   const holder = integer(credit.settlement_value_atoms), management = integer(credit.spread_value_atoms), gross = holder + management;
-  const execHeight = receipt.block_height ?? after.proof?.current_height ?? (integer(before.proof.current_height) + 1n);
-  const expectedGross = redeemBaseAtoms(integer(op.nav_amount_atoms), integer(before.nav.nav_per_unit), SCALE, redeemBaseRoundingForActivation(effectiveVaultSafetyActivationHeight(after.pool, before.pool), execHeight));
+  const expectedGross = redeemBaseAtoms(integer(op.nav_amount_atoms), integer(before.nav.nav_per_unit), SCALE, confirmedRedeemRounding(effectiveVaultSafetyActivationHeight(after.pool, before.pool), receipt.block_height));
   const expectedHolder = expectedGross * integer(before.pool.redeem_multiplier_bps) / 10000n;
   if (gross !== expectedGross || holder !== expectedHolder || holder < integer(op.min_settlement_value_atoms)) throw new Error("Receipt credits do not match the reviewed NAV-minus-fee quote");
   const deltas = balanceDeltas(before, after, config);

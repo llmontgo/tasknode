@@ -3,7 +3,7 @@ import { atoms, integer, nonce, resultOf, safeInteger } from '../market/amounts.
 import { SCALE } from '../market/constants.js';
 import { balanceDeltas, lineBalance, snapshot } from '../market/model.js';
 import { accountLine, planOfferSetup, trustPreflight, verifyTrust } from '../market/offer-setup.js';
-import { effectiveVaultSafetyActivationHeight, redeemBaseAtoms, redeemBaseRounding, redeemBaseRoundingForActivation, redeemMinimumRounding } from '../redeem/rounding.js';
+import { effectiveVaultSafetyActivationHeight, redeemBaseAtoms, redeemBaseRounding, confirmedRedeemHeight, confirmedRedeemRounding, redeemMinimumRounding } from '../redeem/rounding.js';
 const ceil = (a, b) => (a + b - 1n) / b;
 const bindings = ['route_epoch', 'policy_epoch', 'policy_hash', 'pricing_nav_epoch', 'pricing_reserve_packet_hash'];
 export function primaryReady(config, state) {
@@ -80,8 +80,8 @@ export async function verifyPrimary(client, config, plan, step, before, after, r
   let amt = BigInt(q.amount), gross = BigInt(q.gross), fee = BigInt(q.fee), holder = BigInt(q.holder ?? 0);
   const due = BigInt(q.due ?? 0);
   if (step.kind === 'redeem') {
-    const execHeight = committed.block?.header?.height ?? committed.receipt?.block_height ?? receipt.block_height ?? after.proof?.current_height;
-    const rounding = redeemBaseRoundingForActivation(effectiveVaultSafetyActivationHeight(after.pool, before.pool), execHeight);
+    const execHeight = confirmedRedeemHeight(committed.block?.header?.height, committed.receipt?.block_height, receipt.block_height);
+    const rounding = confirmedRedeemRounding(effectiveVaultSafetyActivationHeight(after.pool, before.pool), execHeight);
     amt = integer(step.intent.operation.nav_amount_atoms);
     gross = redeemBaseAtoms(amt, integer(before.nav.nav_per_unit), SCALE, rounding);
     holder = gross * integer(before.pool.redeem_multiplier_bps) / 10000n;

@@ -23,6 +23,18 @@ export function redeemBaseRoundingForActivation(activation, executionHeight) {
   return integer(executionHeight, "Execution height") >= integer(activation, "Vault safety activation height") ? "floor" : "ceil";
 }
 
+// A later wallet snapshot can cross activation after the transaction executes.
+export function confirmedRedeemHeight(...heights) {
+  const reported = heights.filter(value => value != null).map(value => integer(value, "Redemption block height"));
+  if (reported.some(height => height !== reported[0])) throw new Error("Redemption block heights disagree");
+  return reported[0];
+}
+
+export function confirmedRedeemRounding(activation, height) {
+  if (activation !== null && height == null) throw new Error("Confirmed redemption block height is unavailable");
+  return redeemBaseRoundingForActivation(activation, height);
+}
+
 export function redeemBaseRounding(pool, executionHeight) {
   return redeemBaseRoundingForActivation(vaultSafetyActivationHeight(pool), executionHeight);
 }

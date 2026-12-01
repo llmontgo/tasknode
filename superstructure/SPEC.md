@@ -107,7 +107,7 @@ flowchart LR
 | `depends_on` | The objects this one cannot work without. Set by a logged action. |
 | `core` | `true` or `false`. A core object is one that safety or money rests on. Set by a logged action. |
 | `needs` | The kinds of check this object must have. Defaults come from its type (section 7.2). Changing the list is a logged action. |
-| `conditions_required` | Optional. Minimums on a check's `conditions`, stated per kind: for example, for `test`, `height` at or above the live chain's, and for `field`, `machines` of 6. A check that does not meet the minimums for its kind is recorded and earns nothing. |
+| `conditions_required` | Optional. Minimums on a check's `conditions`, stated per kind: for example, for `test`, `height` at or above a fixed number (set and raised only by an `amend` action), and for `field`, `machines` of 6. A check that does not meet the minimums for its kind is recorded and earns nothing. |
 | `visibility` | `public`, `operators` or `private`. See section 11. |
 | `weight` | For a vertical: a whole number from 1 to 5, used by the score (section 7.1). |
 | `created_at_revision`, `changed_at_revision` | The revisions at which it was created and last changed. |
@@ -281,7 +281,8 @@ A `proof` check records:
 
 - the package and the theorems it names;
 - the checker's result at a commit, with no `sorry` and no added axiom;
-- `coverage`, from 0 to 1: the share of the real code path the model is tied to;
+- `paths`: the code paths from the object's entry in `paths.toml` that the proof check names as tied to its theorems;
+- `coverage`, from 0 to 1: the number of code paths the proof check names as tied to theorems, divided by the number of paths the object lists in `paths.toml`. The confirmer checks that list;
 - what is outside the model. The formal readme already names this boundary, model-to-code fidelity, as work that still needs outside review.
 
 A `proof` passes when the checker accepts it and its coverage is 0.5 or above. Below that it is below the line.
@@ -300,7 +301,7 @@ The primitives that need a proof, and where to look for one:
 | Bridges: finality of what crosses. | `bridge-finality` | The pair of each bridge and the chain it reaches. |
 | The Post Fiat score itself. | `superstructure-score` (new, section 7.7). | SuperStructure. |
 
-This table says where to look. It attaches nothing. Each `proof` check is attached by an actor who states its coverage, and it counts after a second account confirms it (section 3.4).
+This table says where to look. It attaches nothing. Each `proof` check is attached by an actor who states the named paths and coverage, and it counts after a second account checks that list and confirms it (section 3.4).
 
 For a pair, the proof is of the property that must hold across both members. A pair with a core member needs one.
 
@@ -774,8 +775,9 @@ The guide is `superstructure/AGENTS.md` (new). Its rules:
 3. **Never set green without a check.** Attach the check, then set the status.
 4. **Say what was not exercised.** A test on one machine is a `test`. It is not a `field` check.
 5. **A check covers one version.** If you change the thing, run its checks again.
-6. **Record the founder's decisions as decisions.** Never record your own choice as his.
-7. **Leave the next step.** When you stop, the object has an owner and an open task, or it is solid green.
+6. **Confirm with a second account.** Actor-attached checks earn points and clear failures only after a second account records `confirm` (except `independent_read` attached by the reader and `acceptance` attached by the named user).
+7. **Record the founder's decisions as decisions.** Never record your own choice as his.
+8. **Leave the next step.** When you stop, the object has an owner and an open task, or it is solid green.
 
 **Who an agent is.** An actor in the log is three things together:
 
@@ -906,7 +908,7 @@ The map as it would be loaded on 1 December 2026: 29 rows in five verticals. Twe
 
 Eleven components and one pair. Each component has the default `needs` unless marked. Every fact in the table but one is already published in the public `postfiatl1v2` repository, in its status pages and its handoffs, the latest being the handoff of 1 December 2026. The exception is the wallet row, which is the founder's own report.
 
-Each core row requires that a `test` builds its chain to the live chain's height or above, and that a `field` check uses six or more separate machines.
+Each core row's `conditions_required` holds fixed minimums, set at load time and raised only by an `amend` action: a `test` must reach `height` 2,200 or above (the height where the fault in section 1.2 appeared), and a `field` check must use six or more separate machines.
 
 The feeds do not exist yet. The ten checks in the table were copied in by hand from pull requests and handoffs, with the conditions those sources state. None has been confirmed by a second account.
 
@@ -916,7 +918,7 @@ The feeds do not exist yet. The ten checks in the table were copied in by hand f
 | Validator block production (core) | Red | Solid | The repair in #374 let the chain continue in 1 run of 4 with one validator off. | `field`, fail. `main` with #374. Six machines on three continents, one switched off. `test`, pass, one machine, height not recorded, so it earns nothing. | All six |
 | Wallet proxy | Yellow | Hollow | It still starts every block. The founder decided the validators must do that themselves. | None. | All four |
 | Pair: {Validator block production, Wallet proxy} | Red | Solid | With one validator off and the proxy idle, the chain stalled 12 times in 12. | `field`, fail. `main` on 1 December. Six machines on three continents, one switched off. | All four |
-| Skip a dead proposer (core) | Green | Partial | 1.14 s at block 3 and 1.25 s at block 3,000, on one machine. | `test`, pass. Pull request #387. One machine, at block 3,000, above the live height. `independent_read`, pass. | `document_score`, `field`, `proof`, `replay` |
+| Skip a dead proposer (core) | Green | Partial | 1.14 s at block 3 and 1.25 s at block 3,000, on one machine. | `test`, pass. Pull request #387. One machine, at block 3,000, meeting the `height` minimum of 2,200. `independent_read`, pass. | `document_score`, `field`, `proof`, `replay` |
 | Live block time. `needs` adds `live`. | Red | Solid | 9 s and more per block. Cause not found. | `live`, fail. Release `train-a-r9`. Limit 2.0 s, the round time measured on the six test machines. | All five |
 | Governance needs a quorum (core) | Yellow | Hollow | Repaired in #386. A repair for one key being counted twice is still open. | `test`, pass. Pull request #386. One machine, height not recorded, so it earns nothing. | All six |
 | Supply of 100 billion | Yellow | Hollow | Merged in #391. Nobody but its author has read it. | `test`, pass. Pull request #391. | `document_score`, `independent_read`, `field` |
@@ -995,6 +997,8 @@ Each step is usable before the next begins. When this specification passes the g
 - The code reproduces the three numbers in section 7.3 and the three in section 13.1.
 - An expired passing check lowers the score, and a passing check on a pair raises it.
 - `superstructure-score` builds under the existing Lean checker and proves the five properties of section 7.7.
+- A full-gate `document_score` (three lanes of five runs, gate and alignment where the document has an `origin`) is attached and confirmed on the source of at least the core Layer 1 rows and on the bridge document of {Validator block production, Wallet proxy}.
+- The existing Lean packages `consensus-v2`, `fastpay-v3`, `navcoin-vault` and `bridge-finality` are attached as `proof` checks to the rows section 3.2 names, each with coverage computed by the method in section 3.2 and confirmed by a second account.
 - `superstructure_next` returns its proposals for the first map in priority order, and each of the sixteen rules has its own test vector.
 - A script that holds only an anchor and the public snapshot recomputes the public score.
 
@@ -1097,9 +1101,9 @@ Each row is something the founder's prompt asks for, where this specification an
 | 1 | A system that is verifiable and scored: what comes after fiat. | 1, 7 | STEP 4 |
 | 2 | A way to use proofs that are beyond a person's reading. | 1, 3.2 | STEP 4 |
 | 3 | An ontology of every element, each with its verification. | 2, 4 | STEP 1 |
-| 4 | A design document scored by the harness, iterated until it scores high. | 3.1 | STEP 4 |
-| 5 | Lean verification of the core mathematical primitives. | 3.2, 7.7 | STEP 4 |
-| 6 | {A, B} as its own object, with the harness and Lean applied to it. | 2.3, 3.1, 3.2, 7.2 | STEP 1, STEP 4 |
+| 4 | A design document scored by the harness, iterated until it scores high. | 3.1 | STEP 4 (full-gate `document_score` on core Layer 1 sources) |
+| 5 | Lean verification of the core mathematical primitives. | 3.2, 7.7 | STEP 4 (existing Lean packages attached as `proof` checks, plus `superstructure-score`) |
+| 6 | {A, B} as its own object, with the harness and Lean applied to it. | 2.3, 3.1, 3.2, 7.2 | STEP 1 (pair object), STEP 4 (full-gate `document_score` on {Validator block production, Wallet proxy} bridge document, and `bridge-finality` `proof` check on each bridge-chain pair) |
 | 7 | A revision history that can be replayed and gone back through: a snapshot of the ontology, not git. | 2.6 | STEP 1, STEP 5 |
 | 8 | The history on a blockchain. | 2.6 | STEP 1 |
 | 9 | A history that is visual, shows relationships evolving, and holds states for verification, process doc score and pairwise score. | 6.3 | STEP 5 |
@@ -1191,7 +1195,7 @@ type Check = {
     lanes: { model: string; runs: number; mean: number }[];
     gate: number; alignment?: number;
   };
-  proof?: { package: string; theorems: string[]; coverage: number; outside: string };
+  proof?: { package: string; theorems: string[]; paths: string[]; coverage: number; outside: string };
   live?: { measurement: number; limit: number; unit: string };
   evidence: string; model?: string;
   by: Actor; at: string; confirmed_by?: Actor;

@@ -23,7 +23,7 @@ export default function SubscriberRedeem({ client, data, refresh, onNavigate }) 
         preflight: (op, current) => {
           const fresh = subscriberQuote(config, current, units(quote.amount), client.address);
           for (const key of ['route_epoch', 'policy_epoch', 'policy_hash', 'pricing_nav_epoch', 'pricing_reserve_packet_hash']) if (current.pool[key] !== intent.operation[key]) throw new Error('Cash-in policy changed; review again');
-          if (fresh.holder !== quote.holder || current.proof.current_height >= quote.expiry) throw new Error('Cash-in quote changed or expired');
+          if (fresh.holder !== quote.holder || fresh.minHolder !== quote.minHolder || current.proof.current_height >= quote.expiry) throw new Error('Cash-in quote changed or expired');
         },
         verify: (op, prior, after, receipt, txId) => verifyPrimary(client, config, plan, step, prior, after, receipt, txId),
       });

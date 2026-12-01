@@ -1,12 +1,14 @@
 import SubscriberRedeem from '../primary/SubscriberRedeem.jsx';
 import { useState } from "react";
 import { ChartCandlestick } from "lucide-react";
-import { resultOf, units } from "../market/amounts.js";
+import { integer, resultOf, units } from "../market/amounts.js";
+import { SCALE } from "../market/constants.js";
 import { lineBalance, snapshot } from "../market/model.js";
 import { ActionReview, PoolState, useNavcoin, WalletNotice } from "../market/ui.jsx";
 import { Amount, Card, CardHead, Notice, Skeleton } from "../ui.jsx";
 import { amount, percentFromBps, plainError } from "../format.js";
 import { buildRedeem, redeemPreflight, redemptionQuote, verifyRedeem } from "./model.js";
+import { redeemBaseAtoms, redeemBaseRounding } from "./rounding.js";
 const plain = atoms => units(atoms).replace(/\.?0+$/, "") || "0";
 export default function RedeemTab({ client, onNavigate, marketConfig }) {
   const { data, error, loading, refresh } = useNavcoin(client, false, marketConfig);
@@ -27,12 +29,14 @@ export default function RedeemTab({ client, onNavigate, marketConfig }) {
         verify: async (intent, before, after, receipt, txId) => {
           // The generic receipt carries no payout detail; the facility receipt read holds both credits.
           let settlement = receipt.redemption_settlement;
+          let blockHeight = receipt.block_height;
           if (!settlement && txId) {
             const facility = resultOf(await client.call("pftl_uniswap_receipt", { tx_id: txId }));
             if (facility?.tx_id !== txId || facility.accepted !== true || facility.owner !== client.address) throw new Error("Cash-in receipt does not match this transaction");
             settlement = facility.consensus_receipt?.redemption_settlement;
+            blockHeight ??= facility?.block_height ?? facility?.consensus_receipt?.block_height;
           }
-          return verifyRedeem(data.config, intent, before, after, { ...receipt, redemption_settlement: settlement });
+          return verifyRedeem(data.config, intent, before, after, { ...receipt, block_height: blockHeight, redemption_settlement: settlement });
         },
       });
     } catch (e) { setActionError(e.message); }
@@ -49,7 +53,13 @@ export default function RedeemTab({ client, onNavigate, marketConfig }) {
   // Display-only arithmetic so an over-reserve request still shows what it would be worth.
   if (overReserve && data.state?.nav) {
     const typed = /^(0|[1-9][0-9]*)(?:\.([0-9]{1,6}))?$/.exec(quantity.trim());
-    if (typed) { const atoms = BigInt(typed[1]) * 1000000n + BigInt((typed[2] || "").padEnd(6, "0")); const gross = atoms * BigInt(data.state.nav.nav_per_unit) / 1000000n, holder = gross * BigInt(data.state.pool.redeem_multiplier_bps) / 10000n; preview = { gross, holder, management: gross - holder, estimateOnly: true }; }
+    if (typed) {
+      const atoms = BigInt(typed[1]) * SCALE + BigInt((typed[2] || "").padEnd(6, "0"));
+      const nextHeight = data.state?.proof?.current_height != null ? integer(data.state.proof.current_height) + 1n : null;
+      const gross = redeemBaseAtoms(atoms, data.state.nav.nav_per_unit, SCALE, redeemBaseRounding(data.state.pool, nextHeight));
+      const holder = gross * BigInt(data.state.pool.redeem_multiplier_bps) / 10000n;
+      preview = { gross, holder, management: gross - holder, estimateOnly: true };
+    }
   }
   const nav = data?.state?.nav?.nav_per_unit;
   const fee = pool && Number.isSafeInteger(pool.redeem_multiplier_bps) ? 10000 - pool.redeem_multiplier_bps : null;

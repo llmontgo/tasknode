@@ -1,14 +1,24 @@
 # SuperStructure — specification, version 1
 
-**Status:** draft for the founder's review. Nothing here is built. Choices that are the author's and not the founder's are collected in [section 15](#15-decisions-to-make).
+**Status:** draft for the founder's review. Nothing here is built. This revision is not locked (see "This document's own scores" below). Choices that are the author's and not the founder's are collected in [section 17](#17-defaults-the-founder-can-change).
 
-**Replaces:** the archived `postfiatorg/superstructure` repository of January 2026. That repository described the organisation in prose: products, processes, standups. It held no state and no evidence, and it was last changed the day after it was created. Nothing is carried over from it.
+**Origin:** the founder's SuperStructure prompt, Part 1 of the 1 December 2026 package. [Appendix A](#appendix-a-requirement-trace) traces each thing it asks for to a mechanism here and to the build step that proves it.
+
+**Replaces:** the archived `postfiatorg/superstructure` repository of January 2026. That repository described the organisation in prose. It held no state and no evidence. Nothing is carried over from it.
+
+**Read against:** `postfiatorg/tasknode` at commit `f35775b` and `postfiatorg/postfiatl1v2` at commit `41afbb8`, both read on 1 December 2026. Every file path below exists at those commits, unless it is marked "new" or sits under the new `superstructure/` folder.
+
+**This document's own scores.** The previous revision (tasknode pull request #492) was scored twice by the Text Improvement Harness, one run on one model each time: 83 as a document on its own, and 57 against the founder's prompt. Both scores expired when this revision replaced it, by the rule in section 3.4. This revision has no score. It locks when it passes the full gate of section 3.1 on both numbers.
 
 ---
 
 ## 1. What SuperStructure is
 
-SuperStructure is one live map of what Post Fiat is doing. Each thing on the map has a **state**, the **evidence** behind that state, and a **history** of who did what to it.
+SuperStructure is the ontology of Post Fiat: one live map of every element of the system, the bridges between elements, who acted on what, and the state that resulted. Each element carries its **state**, the **evidence** behind that state, and its **history**.
+
+The premise is the founder's. An economic system can be made verifiable, and a verifiable system can be scored. What stands in the way is that the proofs have outgrown their readers: one review of one signature scheme can run to hundreds of pages. SuperStructure does not ask anyone to read the proofs. It records which proofs exist, what each one covers, and what is still claimed without one, in a form two people can look at together and an agent can act on.
+
+The founder calls this the last Palantir deployment: an ontology in which every element is described, on the screen or in code, and every object carries its timestamps and its revisions. He names three ways an unverified system fails: errors in code, badly built incentives, and breakdowns between pairs of parts. The checks of section 3 answer the first, the economy of section 12 answers the second, and the pairs of section 2.3 answer the third.
 
 It can be asked three questions at any moment:
 
@@ -16,23 +26,24 @@ It can be asked three questions at any moment:
 2. **How do we know?** Each status rests on checks that somebody ran. A status with no check in force behind it is shown as a claim, not as a fact.
 3. **What happens next, and who does it?** Each object that needs work has an owner and a Task Node task.
 
-One number sits on top: the **Post Fiat score**, from 0 to 100, computed from the map by a fixed rule.
+One number sits on top: the **Post Fiat score**, from 0 to 100, computed from the map by a fixed rule. It says how much of the system is verified and fits together.
 
-### 1.1 What the founder asked for
+SuperStructure is first the way Post Fiat handles N-order complexity in its own development and trading. Post Fiat is meant to be the first system run this way, not the only one.
 
-| Requirement | Where it is met |
-| --- | --- |
-| Every element has a scored design document. | The `document_score` check, section 2.4. |
-| Core primitives are formally verified. | The `proof` check, section 2.4. |
-| The relationship between two elements is its own object. | Pairs, section 2.3. |
-| A visual, replayable history, with people, repositories, documents and meetings. | Sections 2.5, 2.6 and 5.4. |
-| The system proposes its own next actions. | Section 8. |
-| One reproducible score from 0 to 100, which may fall as understanding improves. | Section 6. |
-| It is visual first, so that meetings can be held on it. | Section 5, and STEP 1 of the build order. |
-| It uses Post Fiat wallets, contributors and access as they are. | Sections 3 and 10. |
-| Documents open inside Task Node. No hosted pages. | Section 5.2. |
-| Agents have a clear guide and can see what other agents did. | Section 9. |
-| It fits capital markets: NAVCoins, tickers, positions, profit. | Section 11. |
+### 1.1 The six verification elements
+
+The founder's prompt lists six. Each has one mechanism.
+
+| Element | Mechanism | Section |
+| --- | --- | --- |
+| 1. A design document scored by the Text Improvement Harness. | The `document_score` check: the harness's full gate, recorded with the exact text scored. | 3.1 |
+| 2. A Lean verification of the core mathematical primitives. | The `proof` check: a Lean 4 package, the checker's result, and how much of the real code the model covers. | 3.2 |
+| 3. The relationship {A, B} as its own object, with 1 and 2 applied to it. | Pairs and sets. Each has its own bridge document, document score and proof. | 2.3 |
+| 4. A revision history that can be replayed, is visual, and lives on a chain. | A hash-chained log of actions, a snapshot at every revision, an anchor on `postfiatl1v2`, and a timeline on the map. | 2.6, 6.3 |
+| 5. Next actions generated by the system. | Fixed rules that read the present state and the history, ranked by how much each would raise the score. | 9 |
+| 6. One aggregate score. | The Post Fiat score. | 7 |
+
+Appendix A covers everything else in the prompt the same way.
 
 ### 1.2 Why now
 
@@ -47,11 +58,18 @@ Four lessons from those two days are rules in this specification:
 | A test passed at block 3 and the fault appeared at block 2,200. | A check records the conditions it ran under. |
 | Two agents wrote to one branch without knowing. | Every action is in one shared log. An agent reads the log before it acts. |
 
-### 1.3 What version 1 covers
+A fifth fact from the same days: the status sheet for the ten pillars, `big_milestone/PROGRESS.md`, was last written on 27 November. The faults were found three and four days later. A status sheet written by hand is out of date the night after it is written. Those pages are also read through `big_milestone/serve.py`, which a service file runs on a Tailscale address: the hosting the founder asked not to depend on.
 
-Version 1 is narrow on purpose. It maps **one vertical, the Layer 1**, and it is STEPs 1 to 5 of the build order in section 13: the store and the map, the agent tools, the feeds, the score with next actions, and the timeline with meeting mode.
+### 1.3 What version 1 is
 
-The other verticals, capital markets objects, sealed private storage and snapshots on chain are designed here so that nothing has to be redone. They are STEPs 6 and 7, after version 1.
+**Version 1 maps all of Post Fiat and verifies the Layer 1 first.**
+
+Mapping is cheap and verifying is expensive, so the two are staged differently:
+
+- **Breadth, from the first step.** All five verticals are on the map from STEP 1, with every object the founder named and every pillar of the Big Milestone. An object nobody has assessed is grey and says so. An object with a status and no check is hollow and says so. The map is never narrower than the business.
+- **Depth, where it is earned.** The Layer 1 rows carry real checks first, because that is where the faults of section 1.2 were. Capital markets rows come next, because their state is read by machine from the chain and the NAVCoin registry and costs nothing to keep current.
+
+Version 1 is STEPs 0 to 6 of the build order in section 14. After it come wallet-sealed private storage, actions proposed by a model, and training on the log. SuperStructure never places trades or moves funds.
 
 It is built by coding agents working from this specification, through pull requests into Task Node that the founder or a developer reads.
 
@@ -62,50 +80,59 @@ It is built by coding agents working from this specification, through pull reque
 ```mermaid
 flowchart LR
     O[Object] -- has --> S[State]
-    O -- joined by --> P[Pair]
+    O -- joined by --> P[Pair or set]
     C[Check] -- supports --> S
     C -- supports --> P
     A[Action] -- changes --> O
     A -- appended to --> L[Log]
     L -- replayed gives --> M[Map at any revision]
+    L -- head hash anchored on --> X[Chain]
     M -- scored as --> F[Post Fiat score]
+    M -- generates --> N[Next actions]
 ```
 
 ### 2.1 Object
 
 | Field | Meaning |
 | --- | --- |
-| `id` | `ss:<type>:<slug>`, for example `ss:component:l1-wallet-proxy`. This is an index key inside SuperStructure. It is not an identity. People, wallets and assets keep the identities they have (section 3). |
-| `type` | One of the types in section 3. |
+| `id` | `ss:<type>:<slug>`, for example `ss:component:l1-wallet-proxy`. This is an index key inside SuperStructure. It is not an identity. People, wallets, assets and tasks keep the identities they have (section 4.2). |
+| `type` | One of the types in section 4.1. |
 | `title` | A plain name. |
 | `summary` | What it is, in one or two sentences. |
 | `source` | The document that defines it. |
-| `external` | Its identity elsewhere: wallet address, pull request, asset id, ticker. |
+| `origin` | For a document: the document or prompt it was written to deliver. This is the founder's "original process doc". |
+| `external` | Its identity elsewhere: account id, wallet address, pull request, asset id, pillar page, board id, ticker. |
 | `vertical` | The one vertical it is counted in. |
-| `paths` | For a component: the files and folders that are its code. They are kept in `superstructure/paths.toml`. A merged change to that file is recorded in the log as an `amend`. |
+| `paths` | For a component: the files and folders that are its code. They are kept in `superstructure/paths.toml` (new). A merged change to that file is recorded in the log as an `amend`. |
 | `depends_on` | The objects this one cannot work without. Set by a logged action. |
-| `core` | `true` or `false`. A core component is one the chain's safety rests on. Set by a logged action. |
-| `needs` | The kinds of check this object must have. Defaults come from its type (section 6.2). Changing the list is a logged action. |
-| `conditions_required` | Optional. Minimums on a check's `conditions`, stated per kind of check: for example, for `test`, `height` at or above the live chain's, and for `field`, `machines` of 6. A check that does not meet the minimums for its kind is recorded and earns nothing. |
-| `visibility` | `public`, `team` or `private`. See section 10. |
+| `core` | `true` or `false`. A core object is one that safety or money rests on. Set by a logged action. |
+| `needs` | The kinds of check this object must have. Defaults come from its type (section 7.2). Changing the list is a logged action. |
+| `conditions_required` | Optional. Minimums on a check's `conditions`, stated per kind: for example, for `test`, `height` at or above the live chain's, and for `field`, `machines` of 6. A check that does not meet the minimums for its kind is recorded and earns nothing. |
+| `visibility` | `public`, `operators` or `private`. See section 11. |
+| `weight` | For a vertical: a whole number from 1 to 5, used by the score (section 7.1). |
+| `created_at_revision`, `changed_at_revision` | The revisions at which it was created and last changed. |
 | `state` | See 2.2. |
 
 ### 2.2 State
 
+State is what separates an ontology from a slide deck.
+
 | Field | Meaning |
 | --- | --- |
 | `status` | `green`, `yellow`, `red` or `grey`. |
+| `grey_reason` | When grey: `unassessed`, `not_started` or `parked`. |
 | `evidence` | `solid`, `partial` or `hollow`. Computed, never typed in. |
 | `reason` | One sentence. Required when yellow or red. |
 | `reason_check` | Optional. The id of the check that shows the problem the reason describes. |
 | `owner` | The contributor responsible for the next step. |
 | `tasks` | The open Task Node task ids for this object. |
-| `last_action_at`, `last_checked_at` | When anyone last acted on it, and when its newest check ran. |
+| `actionable` | Computed. True when the object has an open task or a proposal from section 9. |
+| `last_action_at`, `last_checked_at`, `last_task_at` | When anyone last acted on it, when its newest check ran, and when a task on it last changed. |
 
 - **Green:** it works.
 - **Yellow:** it works with a known problem, or is at risk.
 - **Red:** broken, blocked, or a P0.
-- **Grey:** not started, or parked on purpose. Grey objects are not scored.
+- **Grey:** nobody has assessed it, it is not started, or it is parked on purpose. Grey objects are not scored. The map counts them beside the score, so a small scored map cannot pass for a whole one.
 
 **Status is typed in. Evidence is computed.**
 
@@ -116,71 +143,37 @@ A yellow can cite a failing check. A failing check turns its target red. A perso
 
 A green can only be set while a passing check is in force. A hollow green therefore means every check it stood on has since expired: it worked once, and nobody has looked since. A hollow red reads as "someone says this is broken, and nobody has shown it". Both are different from a solid marker.
 
-**A parent does not inherit a colour.** A vertical shows the count of its red, yellow and hollow objects, and its score. That way the top of the map moves when one of ten problems is fixed.
+**A parent does not inherit a colour.** A vertical shows the count of its red, yellow, hollow and grey objects, and its score. That way the top of the map moves when one of ten problems is fixed.
 
-### 2.3 Pair
+### 2.3 Pair and set
 
-Two objects that work together form a pair, written {A, B}. A pair is unordered. It has its own state, its own checks and its own score.
+Two objects that work together form a pair, written {A, B}. A pair is unordered. It is an object in its own right: it has its own state, its own bridge document, its own checks and its own score.
 
 A pair exists to hold faults that live between components. The validators and the wallet proxy each passed their own tests. The chain stopped because of how they depend on each other.
 
-A pair is created on purpose, by an action. Other connections are plain fields and are not scored: an object's `vertical`, `owner` and `source`, the repository it lives in, and the pull requests that change it.
+**Sets.** Some faults live among three or more objects. A set {A, B, C} is the same record with more members, and it is scored by the same rule. This is how the map holds N-order complexity without pretending that every combination matters:
+
+- Nothing is scored until someone creates it on purpose, by an action.
+- With *n* objects there are *n*(*n* − 1)/2 possible pairs. Only the declared ones are scored.
+- The system lists the candidates it can derive (section 9): each entry in `depends_on` that has no pair, and objects that keep changing together. That list is the honest remainder.
+
+Other connections are plain fields and are not scored: an object's `vertical`, `owner` and `source`, the repository it lives in, and the pull requests that change it.
 
 ### 2.4 Check
 
-A check is a record that someone verified something.
+A check is a record that someone verified something. Section 3 defines the kinds and the rules.
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | See below. |
-| `target` | The object or pair checked. |
-| `version` | The exact version checked: a commit, a document revision, a release, a block height. |
+| `kind` | One of the eight kinds in section 3. |
+| `target` | The object, pair or set checked. |
+| `version` | The exact version checked: a commit, the SHA-256 of a document's text, a release, a block height. |
 | `conditions` | Where and how it ran, as fields: `machines` (the count of separate machines), `height` (the block height reached), `release`, `fault_injected`, and free-text `notes`. One set meets or exceeds another when `machines` and `height` are equal or greater and `fault_injected` is the same. `release` and `notes` are never compared, so a repair shipped in a new release can clear an old failure. A field left out counts as not met. |
 | `result` | `pass` or `fail`, and a number where the kind has one. |
 | `evidence` | The raw output, or a link to it. |
-| `by`, `at` | The actor who ran it, and when. |
-
-| Kind | What it shows | Number recorded |
-| --- | --- | --- |
-| `document_score` | The design document is clear and complete. | The score from the Text Improvement Harness, Post Fiat's document scorer, with the model and run count. |
-| `test` | The code does what a test says. | None. |
-| `independent_read` | Someone other than the author read this version and left no open finding. | None. |
-| `replay` | The change does not alter past blocks. | Blocks replayed. |
-| `proof` | A stated property holds in a formal model. | `coverage`, from 0 to 1: the share of the real code path the model is tied to. The check states what is outside the model. |
-| `field` | It works on separate real machines. | None. |
-| `live` | A measured fact about a running system is inside a stated limit. | The measurement and the limit. |
-
-A `test`, `independent_read`, `replay`, `field` or `live` check passes or fails. A `document_score` passes at 80 or above. A `proof` passes when the checker accepts it and its coverage is 0.5 or above. Below those lines the check is "below the line". It is not a failure and does not turn its target red. It earns its share of points, and it does not count toward a solid green.
-
-**A check entered by hand is not trusted as given.** `field`, `proof` and `independent_read` checks are attached by a person or an agent, with conditions and coverage they report themselves. Such a check must carry its raw evidence. It earns points, and can clear a failing check, only after a second account has opened the evidence and recorded a `confirm` action on it. Until then it is shown as "awaiting confirmation". Checks attached by a feed need no confirmation.
-
-Five rules:
-
-1. **In force.** A check is in force from the moment it is attached until an `expire` action ends it. Only checks in force support a status or earn points.
-2. **Expiry of a passing check.** It expires when the thing it covers changes (section 2.4.1), or when it passes the age set for its kind (section 7).
-3. **Expiry of a failing check.** It never expires by age. It stays in force until a `correct` action withdraws it, or a newer check of the same kind on the same target passes under conditions that meet or exceed those of the failing check. A pass on one machine does not clear a failure on six.
-4. **Failing.** A failing check sets its target red, by an automatic action. While a failing check is in force, nobody can set that target green, and it can be set yellow only by a `decide` action. When the last failing check ends, the system proposes a new status and a person sets it.
-5. **Independent.** An `independent_read` counts only if it is made from a different Task Node account than the one that authored the version. Whether a read by an agent's account counts, or only a read by a person, is the founder's decision (section 15).
-
-### 2.4.1 What each check covers
-
-Only components, assets, positions and pairs are scored. Pull requests and documents are not scored themselves. They carry the evidence that components are scored on.
-
-A component's **version** is the last commit on `main` that touched its `paths`. Which components a pull request touches is worked out from the files it changes and `superstructure/paths.toml`. It is not declared by the author. A changed file that belongs to no component is listed on the map as unplaced.
-
-| Kind | In force for a component when | Expires when |
-| --- | --- | --- |
-| `test` | The test run on `main` at the component's version passed. `paths.toml` names each component's test files, and only those count for it. Its conditions are `machines` 1 and the `height` the test builds its chain to. | A new commit touches its paths. The next run attaches a new one. |
-| `independent_read` | The last pull request merged into its paths, and every one before it back to the last one that was read in full, has a read by an account other than its author's. | A pull request merges into its paths without one. |
-| `document_score` | Its `source` document has a score at its present revision. | The document is revised. |
-| `replay` | The replay check passed at the component's version. | A new commit touches its paths. |
-| `proof` | The model was checked, and the code paths it names are unchanged since. | Any named path changes. |
-| `field` | It passed on the release the live machines run, under the stated conditions. | The live release changes, or by age. |
-| `live` | The newest measurement is inside its limit. | By age. The probe attaches a new one. |
-
-For an asset, an `independent_read` is a read, by an account other than the issuer's, of the reserve proof or issuance record the asset stands on now. It expires when that record changes.
-
-For a pair, a `test` is a test that runs both ends together, and a `field` check is a run on real machines that exercises both. Either expires when either end's version changes.
+| `model` | The model that produced it, when one did. |
+| `by`, `at` | The actor who attached it, and when. |
+| `confirmed_by` | The second account that confirmed it, when the rule in section 3.4 requires one. |
 
 ### 2.5 Action
 
@@ -188,36 +181,49 @@ Every change to the map is an action. There are no silent edits.
 
 | Verb | What it does |
 | --- | --- |
-| `create` | Adds an object or a pair. |
+| `create` | Adds an object, a pair or a set. |
 | `set_state` | Changes status or reason. |
 | `assign` | Sets the owner. |
 | `attach_check` | Records a check. |
-| `confirm` | A second account states that it opened a hand-entered check's evidence and that the evidence shows what the check says. |
+| `confirm` | A second account states that it opened a check's evidence and that the evidence shows what the check says. |
 | `correct` | Marks an earlier check or action as wrong, with a reason. The original stays in the log. |
 | `expire` | Ends a check, with the cause: a new version, or age. Made by the system. |
 | `claim` / `release` | Says an actor is working on an object. After two hours without renewal the system releases it, as a logged action. |
 | `open_task` / `close_task` | Ties a Task Node task to an object. |
 | `decide` | Records a decision and the options that were considered. |
 | `revise` | Points an object at a new version of its source. |
-| `amend` | Changes a field other than state: `needs`, `core`, `depends_on`, `paths`, `conditions_required` or `visibility`. Records the old value, the new value and the reason. |
-| `retire` | Removes an object or pair from the current map. Its history stays. |
+| `amend` | Changes a field other than state: `needs`, `core`, `depends_on`, `paths`, `conditions_required`, `visibility`, or a vertical's `weight`. Records the old value, the new value and the reason. |
+| `retire` | Removes an object, pair or set from the current map. Its history stays. |
+| `anchor` | Records that a revision's hash was written to the chain, with the transaction. Made by the system. |
 | `note` | Adds a comment. |
 
-Each action records the actor, the time, the target, what changed and why. The system is an actor like any other. Nothing changes on the map, by age or otherwise, without an action in the log, so a revision alone fixes the whole map and its score.
+Each action records the actor, the time, the target, the value before, the value after, the reason, and optionally its `cost` (section 12.4). The actor is itself an object: a contributor, or the system. So the log reads as the founder asked: which object acted on which object, and the state that resulted.
 
-### 2.6 Log and revisions
+Nothing changes on the map, by age or otherwise, without an action in the log. A revision alone therefore fixes the whole map and its score.
+
+### 2.6 Log, revisions and anchors
 
 The map is an append-only log of actions.
 
 - Each action carries the hash of the action before it, so the log cannot be reordered or cut without it showing.
 - Action *N* produces revision *N*.
-- A **snapshot** is the whole map at a revision, as canonical JSON, with its hash.
+- A **snapshot** is the whole map at a revision, as canonical JSON (`shared/canonical-json.js`), with its hash. It holds, for every object, pair and set: its state, its checks in force, its document scores and its counted score.
 - Any past revision can be opened and seen as it was. Two revisions can be compared.
-
+- Going back never rewinds the log. To restore an earlier value, an actor makes an ordinary action that cites the earlier revision.
 - Appends are made one at a time, inside one database transaction that assigns the revision number. Two actors acting at once get two revisions, in the order they were committed.
 - A private action's hash covers its content. Without access, replay skips the content and keeps the hash. Private objects are in no score, so both scores can still be recomputed.
 
 This is the history of what was true. It is separate from the git history of any repository.
+
+**Anchors.** The database is the working copy. The chain is the record. At the close of every meeting, and once a day, the system writes an anchor: the revision number, the hash at the head of the log, the hash of the public snapshot, and the rule version.
+
+- The anchor is a public `pf.message.v1` envelope with the schema name `pf.superstructure.anchor.v1` (new). It is pinned to IPFS (InterPlanetary File System).
+- A `pf.ptr` version 5 memo on `postfiatl1v2` points to it, with kind `SYSTEM` and thread id `superstructure`. The governance schema anchors a session's packet and minutes by the same path.
+- Anyone holding the public snapshot can recompute its hash and its score and compare both with the chain.
+- The map shows "last anchored at revision *N*". Before a revision is anchored, the hash chain shows tampering only to someone who kept an earlier head hash. After it is anchored, it shows it to anyone.
+- If the chain or the Task Node gateway to it is unavailable, the anchor is queued and the map says why.
+
+The whole log is not written to the chain in version 1, for three reasons: private content, the cost of a write per action, and the chain's own open faults (section 13).
 
 ### 2.7 Decisions and meetings
 
@@ -225,131 +231,334 @@ A decision is an object. It records the question, the options, the choice, who c
 
 A meeting is an object. It lists who attended, the objects discussed, the decisions made, and the transcript, which is a document. After a meeting the map is different, and the meeting is the recorded reason.
 
+Both reuse shapes that exist. Hive Governance already defines a session's opening packet, transcript and minutes in `proto/postfiat/governance/v1/packet.proto`. The minutes carry the decisions, the deliverables for next time, and a status for every deliverable carried over from the session before. A SuperStructure meeting stores its minutes in that shape. A Hive Governance session that discusses map objects is the same meeting object, not a copy. A working meeting between the founder and a developer is visible to `operators`, its transcript is a private document, and only hashes of it reach an anchor.
+
 ---
 
-## 3. Object types
+## 3. Verification
+
+The founder named two primitives of verification, and SuperStructure is built on them: a design document scored by the Text Improvement Harness, and a Lean proof of the mathematics. These are **design evidence**. They say the thing is specified well and its core is correct.
+
+Six further kinds are **operating evidence**. They say the built thing does what was specified, on real machines, now. The faults of section 1.2 were all found there.
+
+### 3.1 The document score
+
+The harness is already Post Fiat's gate for documents. The Layer 1 agent mandate, `postfiatl1v2/AGENTS.md`, locks a research specification when the harness's full scoring gate averages 86 of 100 or more across the selected models. Below 86, the harness's critiques drive a rewrite, and the rewrite is scored again. Gates recorded in that repository name three model lanes, five runs in each lane, the average, a run group, and the SHA-256 of the text that was scored.
+
+SuperStructure records exactly that, as a `document_score` check:
+
+| Field | Meaning |
+| --- | --- |
+| `content_sha256` | The exact text scored. This is the check's `version`. |
+| `lanes` | Each model, its run count and its mean. |
+| `gate` | The average across lanes of the document scored on its own. |
+| `alignment` | The average across lanes of the document scored against its `origin`. Present when the document has an origin. |
+| `run_group` | The harness's name for the runs, so that they can be opened. |
+
+Three rules:
+
+1. **The number that counts is the lower of `gate` and `alignment`.** A document cannot buy one at the cost of the other. This specification is the example: 83 and 57 are recorded as 57.
+2. **It passes at 86,** with five runs or more in every lane. A check with fewer runs is recorded and is below the line.
+3. **A pass locks the document,** as the mandate says. A locked document is not rewritten to chase a higher number. A new revision ends the lock and expires the score.
+
+The iteration the founder described is the mandate's loop: score, and while the number is below 86, rewrite from the critiques and score again. Each round is a `revise` action and a new check, so a document's panel shows its score at every revision.
+
+What is scored:
+
+- The `source` of every scored object.
+- The **bridge document** of every pair and set: what its members promise each other. This is the founder's element 3, with element 1 applied.
+- For a position, its ticker's research model in the Finance Hub. One score covers every position on that ticker.
+
+`alignment` is the founder's "original process doc score". It is also a bridge score: it measures the pair {origin, document}.
+
+The harness runs on the agent's own machine, as it does today. `prompt_log_tih_run` in `packages/tasknode-cli` already records harness scores for prompt documents. The harness's scoring modules, meaning its lanes and its instructions, stay defined in the harness. SuperStructure stores what a run reports and counts the two numbers above.
+
+### 3.2 The proof
+
+Lean proofs already exist. `postfiatl1v2/formal/lean/` holds five Lean 4 packages, and `scripts/check-lean-formal-proofs` builds each package folder in continuous integration. One package, `PFSH02`, is left out because it needs a Mathlib build, and the script prints `NOT CHECKED` for it on every run.
+
+A `proof` check records:
+
+- the package and the theorems it names;
+- the checker's result at a commit, with no `sorry` and no added axiom;
+- `coverage`, from 0 to 1: the share of the real code path the model is tied to;
+- what is outside the model. The formal readme already names this boundary, model-to-code fidelity, as work that still needs outside review.
+
+A `proof` passes when the checker accepts it and its coverage is 0.5 or above. Below that it is below the line.
+
+The primitives that need a proof, and where to look for one:
+
+| Primitive | Lean package today | Object it would be attached to |
+| --- | --- | --- |
+| Consensus: safety, quorum, timeouts, view change. | `consensus-v2` | Validator block production. Skip a dead proposer. |
+| Governance quorum: each key counted once. | None. The repair, pull request #403, is open. | Governance needs a quorum. |
+| The first block commits to the validator keys and the opening balances. | None. | The first block fixes the chain's identity. |
+| Payments: safety, liveness, conservation. | `fastpay-v3` | Message protocol and payments (Pillar 2). |
+| Swaps: a swap settles whole or not at all. | None in Lean. `crates/fastswap_model` is an explicit-state model in Rust. | Swaps. |
+| NAVCoin vault: arithmetic, transitions, market policy. | `navcoin-vault` | Each NAVCoin. |
+| Private payments: value conservation, authorisation, privacy. | `PFSH02`, not built in continuous integration. | Private transactions. |
+| Bridges: finality of what crosses. | `bridge-finality` | The pair of each bridge and the chain it reaches. |
+| The Post Fiat score itself. | `superstructure-score` (new, section 7.7). | SuperStructure. |
+
+This table says where to look. It attaches nothing. Each `proof` check is attached by an actor who states its coverage, and it counts after a second account confirms it (section 3.4).
+
+For a pair, the proof is of the property that must hold across both members. A pair with a core member needs one.
+
+### 3.3 Operating evidence
+
+| Kind | What it shows | Number recorded |
+| --- | --- | --- |
+| `test` | The code does what a test says. | None. |
+| `independent_read` | Someone other than the author read this version and left no open finding. | None. |
+| `replay` | The change does not alter past blocks. | Blocks replayed. |
+| `field` | It works on separate real machines. | None. |
+| `live` | A measured fact about a running system is inside a stated limit. | The measurement and the limit. |
+| `acceptance` | A named user ran the stated acceptance steps on the live release. | None. |
+
+Each of these passes or fails.
+
+### 3.4 Rules
+
+1. **In force.** A check is in force from the moment it is attached until an `expire` action ends it. Only checks in force support a status or earn points.
+2. **Expiry of a passing check.** It expires when the thing it covers changes (section 3.5), or when it passes the age set for its kind (section 8).
+3. **Expiry of a failing check.** It never expires by age. It stays in force until a `correct` action withdraws it, or a newer check of the same kind on the same target passes under conditions that meet or exceed those of the failing check. A pass on one machine does not clear a failure on six.
+4. **Failing.** A failing check sets its target red, by an automatic action. While a failing check is in force, nobody can set that target green, and it can be set yellow only by a `decide` action. When the last failing check ends, the system proposes a new status and a person sets it.
+5. **Below the line.** A `document_score` under 86, or with too few runs, and a `proof` with coverage under 0.5, are below the line. That is not a failure and does not turn the target red. The check earns its share of points and does not count toward a solid green.
+6. **Independence.** An `independent_read` counts when the reader is a different Task Node account from the author, or a different model. That is the practice already in force on the Layer 1: on 1 December every overnight merge had two reads, each by a different model. Whether only a person's read should count is the founder's decision (section 17).
+7. **Confirmation.** A check is attached either by a feed (`test`, `replay`, `live`) or by an actor (the rest). A check attached by an actor carries its raw evidence, and it earns points and can clear a failing check only after a second account records a `confirm` on it. Until then it is shown as "awaiting confirmation". Two kinds need no confirmation, because each is already a second party's act: an `independent_read` attached by the reader, and an `acceptance` attached by the named user. A check copied in from another record, as the first map's are, always needs one.
+
+### 3.5 What each check covers
+
+Only components, assets, positions, pairs and sets are scored. Pull requests and documents are not scored themselves. They carry the evidence that the scored objects stand on.
+
+A component's **version** is the last commit on `main` that touched its `paths`. Which components a pull request touches is worked out from the files it changes and `superstructure/paths.toml`. It is not declared by the author. A changed file that belongs to no component is listed on the map as unplaced.
+
+| Kind | In force for a component when | Expires when |
+| --- | --- | --- |
+| `document_score` | Its `source` has a score for its present text. | The text changes. |
+| `proof` | The checker accepted the package, and the code paths the check names are unchanged since. | Any named path changes, or the checker fails at a later commit. |
+| `test` | The test run on `main` at the component's version passed. `paths.toml` names each component's test files, and only those count for it. Its conditions are `machines` 1 and the `height` the test builds its chain to. | A new commit touches its paths. The next run attaches a new one. |
+| `independent_read` | The last pull request merged into its paths, and every one before it back to the last one that was read in full, has a read that meets rule 6. | A pull request merges into its paths without one. |
+| `replay` | The replay check passed at the component's version. | A new commit touches its paths. |
+| `field` | It passed on the release the live machines run, under the stated conditions. | The live release changes, or by age. |
+| `live` | The newest measurement is inside its limit. | By age. The probe attaches a new one. |
+| `acceptance` | The named user ran the steps on the release that is live. | The live release changes. |
+
+For an asset, an `independent_read` is a read, by an account other than the issuer's, of the reserve proof or issuance record the asset stands on now. It expires when that record changes.
+
+For a pair or set, a `test` is a test that runs all members together, and a `field` check is a run on real machines that exercises all of them. Either expires when any member's version changes.
+
+### 3.6 The gates that already exist
+
+Two gate lists are in use today. SuperStructure reads both as checks and replaces neither.
+
+**The four ship gates of the Big Milestone.** Every pillar in `big_milestone/` is complete only when four gates are checked off.
+
+| Ship gate | In SuperStructure |
+| --- | --- |
+| 1. Executed. | The pillar's `test` and `field` checks, and `proof` and `replay` when it is core. |
+| 2. Tested by user. | Its `acceptance` check. The steps are the ones the pillar page lists under this gate. |
+| 3. Added to docs. | The published guide, as a document linked to the pillar and scored like any other. |
+| 4. Public blog post. | A document linked to the pillar. It earns no points: publishing is not verification. |
+
+**The draft ready-for-production gate** (Layer 1 pull request #398) lists ten properties that must never fail, and how each is shown: a Lean proof, a machine check, or real machines. Those three are `proof`, `test` and `field`. When #398 merges, each property becomes a required check on the object it protects.
+
+---
+
+## 4. Object types, and the definitions they reuse
+
+### 4.1 Types
 
 | Type | What it is | Identity it already has | Scored |
 | --- | --- | --- | --- |
-| `vertical` | A line of business. | Named by the founder. | Shows a rollup. |
-| `component` | A part of a product. | The milestone pages in `postfiatl1v2`. | Yes |
-| `document` | A specification, plan, prompt, handoff or transcript. | Task Node Docs id and revision. | No. It carries `document_score`. |
+| `vertical` | A line of business. | Named by the founder, and tied to a Hive board (section 4.3). | Shows a rollup. |
+| `component` | A working part of a vertical: software, a service, a pillar, an account. | Its pillar page in `big_milestone/pillars/`, or its `paths`. | Yes |
+| `document` | A specification, plan, prompt, handoff, transcript, research model or post. | A repository path with the SHA-256 of its text, or a Task Node Docs document id. | No. It carries `document_score`. |
 | `change` | A pull request. | Repository and number. | No. It carries `test` and `independent_read`. |
-| `asset` | A NAVCoin, an NFT collection, PFT. | Asset or NFT id on the chain. | Yes |
-| `position` | A holding or a trade. | The trading book's id. | Yes |
-| pair | Two objects that work together. | Its two ends. | Yes |
+| `asset` | A NAVCoin, an NFT collection, PFT. | The `asset_id` in the NAVCoin registry, or the NFT id on the chain. | Yes |
+| `position` | A holding or a trade. | The id its reserve reader or venue gives it. | Yes |
+| pair, set | Two or more objects that work together. | Its members. | Yes |
 | `repository` | A code repository. | GitHub. | No |
-| `contributor` | A person or an agent. | Task Node account bound to a `pf…` wallet address. | No |
-| `ticker` | A listed company. | Its Finance Hub symbol. | No |
-| `decision` | A recorded choice by the founder or by an object's owner. | New. | No |
-| `meeting` | A meeting and its transcript. | New. | No |
+| `user` | A wallet holder: a person or an agent. A user with a Task Node account is a **contributor**. | The Task Node `account_id` and its linked wallet. | No |
+| `ticker` | A covered company or protocol. | Its entry in the Finance Hub coverage universe. | No |
+| `decision` | A recorded choice by the founder or by an object's owner. | New. Stored in the governance decision shape. | No |
+| `meeting` | A meeting and its transcript. | New. Its minutes are stored in the governance minutes shape. | No |
 
-A status on a type that is not scored is optional. A contributor has no colour.
+A status on a type that is not scored is optional. A user has no colour.
 
-Signed records use the message protocol that already exists: the `pf.msg.v1` envelope and the `pf.ptr` pointer.
+### 4.2 The definitions SuperStructure reuses
 
-### The first five verticals
+The founder asked that the primitives port onto what is already established. SuperStructure stores a reference to each of the following and never a copy.
 
-1. NAVCoins and trading profit and loss.
-2. The Layer 1.
-3. The Task Node and SuperStructure.
-4. The GoodAlexander X account.
-5. Affiliate profit and loss from trade recommendations.
+| SuperStructure needs | Existing definition | Where it is defined |
+| --- | --- | --- |
+| A person's or agent's identity | The Task Node `account_id` with its linked wallet. On the new chain an address is `pf` and 40 hex characters, derived from an ML-DSA-65 public key. (ML-DSA is the Module-Lattice-Based Digital Signature Algorithm.) | `tasknode/server/l1/message-protocol.js`, `addressFromPublicKey` |
+| A signed record | The `pf.message.v1` envelope (alias `pf.msg.v1`): signed raw bytes, stored as one IPFS block. | `postfiatl1v2/proto/postfiat/message/v1/message.proto`, `docs/specs/message-protocol-v1.md` |
+| A pointer on the chain | The `pf.ptr` version 5 memo: at most 256 bytes, with a content kind, a schema name, a thread id and one visibility flag. | The same files, and `encodePointerV5` in Task Node |
+| Visibility | The protocol's `PUBLIC`, `PRIVATE` and `SEALED`. | `message.proto` |
+| A meeting, its transcript and its decisions | The governance packet, transcript and minutes, with decision records and carried-over deliverables. | `postfiatl1v2/proto/postfiat/governance/v1/packet.proto` |
+| A NAVCoin | A registry entry identified by `asset_id`. The registry's own rule is that tickers are not identity. | `tasknode/server/l1/navcoin-registry.js`, `docs/wallet/navcoin-config.md` |
+| An NFT | The NFT id and its `pf.nft.metadata.v1` metadata. | `postfiatl1v2/proto/postfiat/nft/v1/metadata.proto` |
+| A task | The Task Node task id and lifecycle. A task offer is `pf.task.offer.v1`. | `tasknode/shared/task-lifecycle.js` |
+| A document or a prompt | A Docs library document. A prompt is a Docs document with saved versions. | `tasknode/docs/wiki/surfaces/docs.md` |
+| A contributor's abilities | Verified badges, which Network Task routing is built on. | `tasknode/docs/wiki/architecture/badge-based-network-task-routing.md` |
+| A ticker and who covers it | The Finance Hub coverage universe, about 60 models, and the contributor matching of Pillar 10. | `tasknode/src/features/research/`, `big_milestone/pillars/09-finance-hub.md` and `10-information-hive-mind.md` |
+| A swap | FastSwap, and the order books of each NAVCoin. | `postfiatl1v2/crates/fastswap_model`, `docs/specs/fastswap-v1-p0-model.md` |
+| An agent's connection | The agent server and its device sign-in. Every tool result already names the account and wallet. | `tasknode/server/tasknode-mcp.js`, `docs/wiki/surfaces/agents.md` |
+| Who may see operator views | The Hive Brain operator gate. | `tasknode/server/hive-operator-access.js` |
+| The cost of inference | The cost recorded for each provider call. | `tasknode/server/db/migrations/109_chat_provider_cost_accounting.sql` |
 
-Version 1 maps the second.
+Two limits follow from these definitions and shape the design:
+
+- **Task Node cannot read Docs documents.** They are encrypted in the browser. So a `document_score` on a Docs document is keyed to a hash that a client with access reports, and the server never sees the text.
+- **Agents can read prompt documents and repository markdown, and not other Docs documents.** So a `source` that agents must work from is one of those two.
+
+### 4.3 The five verticals
+
+Each vertical is tied to the Hive board where its tasks already go, and holds the pillars and parts that belong to it.
+
+| Vertical | Hive board | Pillars and named parts |
+| --- | --- | --- |
+| 1. NAVCoins and trading profit and loss | Capital Markets | Pillar 7, NAVCoin fees and SDK. Pillar 8, on-chain identity. Pillar 9, Finance Hub. The Hyperliquid NAVCoin and FX fix. Each NAVCoin. Each position. |
+| 2. The Layer 1 | PostfiatL1V2, and AI L1 Governance | Pillars 2, 3, 4 and 5. The wallet. Private transactions. Swaps. The safety rows of section 13. |
+| 3. The Task Node and SuperStructure | Task Node Fixes, and PF Terminal | Pillars 1, 6 and 10. Task Node. SuperStructure. |
+| 4. The GoodAlexander X account | Community & Promotion | The account. |
+| 5. Affiliate profit and loss from trade recommendations | Capital Markets | Trade recommendations. |
+
+The six boards are the ones in `src/features/hive/HiveBrainView.jsx`. The placement follows the Big Milestone's own grouping of its pillars, with one exception: the Finance Hub sits with trading. It is a default the founder can change (section 17).
+
+### 4.4 Old SuperStructure references
+
+The founder asked that old SuperStructure references be deleted. A case-insensitive search of both repositories at the commits above found:
+
+- `postfiatl1v2`: none.
+- `tasknode`: one, at line 318 of `prompts/docs/trading_coach_v1.md`. A live persona prompt uses the word as a figure of speech for Post Fiat. It does not point at the old system.
+
+So the legacy is not in the code. It is in the archived repository itself, and possibly in Task Node Docs documents and Hive project documents, which live in the database and cannot be searched from a checkout. STEP 0 of the build order deals with all three.
 
 ---
 
-## 4. Where it lives
+## 5. Where it lives
 
-Inside Task Node, in a top-level `superstructure/` folder. Task Node is open source and already holds identity, tasks, documents, prompts and the Hive.
+Inside Task Node. Task Node is open source and already holds identity, tasks, documents, prompts and the Hive.
 
 | Part | Where |
 | --- | --- |
-| This specification and the agent guide | `superstructure/` |
+| This specification, the agent guide and `paths.toml` | `superstructure/`, a new top-level folder in `tasknode` |
 | Schemas for objects, pairs, checks and actions | `superstructure/schemas/` |
 | The scoring rule as code, with test vectors | `superstructure/scoring/` |
-| The store and the log | Task Node's database |
-| The interface | The Hive Brain, the Task Node view of the Hive's shared knowledge (`src/features/hive/`) |
-| The agent's tools | Task Node's existing agent connection, with `superstructure_*` tools |
-| Documents | Task Node Docs, opened in place |
+| The Lean model of the score | `postfiatl1v2/formal/lean/superstructure-score/`, where the existing checker builds every package |
+| The store and the log | Task Node's Postgres, in one new migration, behind `server/superstructure-routes.js` and `server/repositories/superstructure.js` (both new) |
+| The interface | Hive Brain, the operators' control room at `#hive-brain`, as its opening tab. Code in `src/features/hive/superstructure/` (new) |
+| Live updates to open maps | The existing realtime channel, `server/app-realtime.js` |
+| The agent's tools | The existing agent server, `server/tasknode-mcp.js`, beside its twelve `tasknode_*` tools |
+| Documents | Repository markdown rendered in place. Docs documents in the editor Docs already embeds |
+| The chain | `postfiatl1v2`, through the existing gateway in `server/l1/` |
 
 ---
 
-## 5. The interface
+## 6. The interface
 
-### 5.1 The map
+The first thing built is the thing two people look at. The interface is not a report on the ontology. It is the ontology, in a form a meeting can be held on.
 
-The opening view. Verticals, each opening into its objects and pairs.
+### 6.1 The stage
 
-- **Layout.** Each vertical is a column. Each object is a small tile in its column, core components first, then worst first. A pair is a line between its two tiles, in the pair's status colour. A vertical can be folded to its counts and score. With every vertical folded, the whole of Post Fiat fits on one screen.
-- **Colour means status and nothing else.** Everything else is monochrome.
-- A solid marker has every needed check in force. A hollow marker is a claim. A partial marker names what is missing.
-- Each object shows its title, its status, and the time since anyone acted on it.
-- Each vertical shows its counts of red, yellow and hollow, and its score.
-- The Post Fiat score sits in a corner, with its change since the last meeting.
+The opening view is the whole of Post Fiat as one graph on one screen.
 
-### 5.2 The object panel
+- Each vertical is a region. Each object is a node in its region, with core objects nearest the centre. A pair is an edge between two nodes, in the pair's status colour. A set is a small hub joined to its members. A `depends_on` with no pair is a thin dashed line: a bridge nobody has declared.
+- **An object keeps its place for life.** Its position is computed once, from its vertical and the revision that created it, and is never reshuffled. When time moves, only real change moves.
+- A vertical can be folded to its counts and its score. With every vertical folded, all of Post Fiat fits on one screen with no scrolling.
+- The Post Fiat score sits in a corner, with its change since the last meeting, its element and bridge scores, and the count of grey objects.
 
-Selecting an object opens a panel beside the map. It answers, in order:
+### 6.2 The mark
+
+One mark carries three facts about an object.
+
+- **Colour is status,** and nothing else on the screen is coloured.
+- **Fill is evidence.** A filled disc is solid. A bare ring is hollow. A ring with part of it filled is partial.
+- **The arc is the score.** The filled part of the ring is the object's counted score, from empty to full.
+
+Beside the mark are the title and the time since anyone acted on the object. A tick marks an open task. A dot marks a claim.
+
+### 6.3 Time
+
+A scrubber runs under the stage. It is a primary control, not an archive view.
+
+- Dragging it redraws the map as it was at that revision. Nodes appear, edges form and break, colours and arcs change. This is where the way relationships evolve is seen.
+- Two points can be pinned to list what changed between them: which objects, who acted, and why.
+- "Play" runs the log from one meeting to the next.
+- Each object's panel has three strips over time: its status with its checks in force, its document score at each revision, and the scores of its pairs. These are the three histories the founder named: verification, original process doc score, and pairwise score.
+
+### 6.4 The object panel
+
+Selecting a node brings it forward. Its neighbours stay lit and the rest of the map dims. A panel opens beside it and answers, in order:
 
 1. **What is it.** Title and summary.
 2. **How is it.** Status, evidence (solid, partial or hollow), and the reason.
 3. **How do we know.** Its checks, newest first. Each shows its version and conditions and opens its evidence. Missing and expired checks are listed as missing and expired.
-4. **What is it based on.** Its source document, opened inside Task Node at the right revision.
+4. **What is it based on.** Its source document, opened inside Task Node at the right version. A repository document is rendered from its markdown at the recorded commit. A Docs document opens in the editor Docs already embeds. Nothing has to be hosted anywhere else.
 5. **Who has it.** Owner, any current claim, and open tasks.
-6. **What it is paired with.** Its pairs, and the components it depends on that have no pair yet.
-7. **What happened.** Its actions, newest first.
-8. **Share.** Sends a link. The receiver sees the object with their own access.
+6. **What it is paired with.** Its pairs and sets, and the objects it depends on that have no pair yet.
+7. **What happened.** Its actions, newest first, with the revision of each.
+8. **Share.** Sends a link to a contributor chosen by Task Node handle or wallet, as Docs sharing does. The receiver sees the object with their own access.
 
-**The panel is also where a person acts.** A person with access can assign an owner, change the status and reason, attach a check, record a decision and open a task. Each is an action signed with their wallet.
+**The panel is also where a person acts.** A person with access can assign an owner, change the status and reason, attach a check, confirm one, record a decision and open a task. Each is an action approved with their wallet.
 
-### 5.3 The pair view
+### 6.5 The pair view
 
-Selecting a pair shows its two objects side by side, and between them the pair's status, reason and checks.
+Selecting an edge shows its two objects side by side, and between them the pair's status, reason, bridge document and checks. A set shows all its members around the same centre.
 
-### 5.4 The timeline
-
-A slider under the map. Dragging it back shows the map as it was at that revision. Two points can be pinned to list what changed between them: which objects, who acted, and why.
-
-### 5.5 Meeting mode
+### 6.6 Meeting mode
 
 Starting a meeting:
 
-1. Builds an agenda from the red, yellow and hollow objects that **every attendee can see**, worst first.
-2. Shows each one full screen, with its reason and evidence.
-3. Records a decision on the spot, with its options.
-4. Attaches the transcript when the meeting ends.
+1. Opens with what carried over: each decision and each task from the last meeting, and whether it closed.
+2. Builds an agenda from the red, yellow and hollow objects that **every attendee can see**, worst first, across all five verticals.
+3. Shows each one full screen, with its reason and evidence.
+4. Records a decision on the spot, with its options.
+5. On closing, attaches the transcript, stores the minutes and writes an anchor (section 2.6).
 
-### 5.6 The look and the bar
+"Since the last meeting", wherever this document uses it, means since the revision at which the most recent meeting object was closed.
 
-Minimal and monochrome. Dense where there is data and empty elsewhere. No decoration and no colour that is not a status.
+### 6.7 The feel, and the bars
 
-Two measurable bars:
+The founder's reference is Minority Report, and his standard is that a person using SuperStructure should feel they are in what comes after the spy film: reality reordered into objects. Three choices carry that, and none of them is decoration.
 
-- The map opens in under two seconds.
+- **Everything is an object in space.** There are no pages and no menus between a person and a thing. Selecting brings it forward. One more action opens its proof or its document beside it.
+- **Time is in the hand.** The scrubber is always present, and moving it moves the whole map.
+- **Almost no ink.** The interface is monochrome, and status is the only colour. Type and palette are Task Node's own, from `docs/wiki/architecture/style-guide.md`: its ink and background tokens, and its semantic colours for success, warning and error as green, yellow and red. No gradients and no new tints. It follows the app's light or dark appearance. It is dense where there is data and empty elsewhere.
+
+Six measurable bars:
+
+- The map opens in under two seconds with 500 objects.
+- Dragging the scrubber redraws a revision in under 100 milliseconds.
 - In a meeting, two people can reach the worst problem and its proof in under ten seconds.
+- From any object, its document is two actions away.
+- An agent's action appears on every open map within two seconds.
+- All five verticals fit on one screen of 1440 by 900 pixels.
 
 ---
 
-## 6. The Post Fiat score
+## 7. The Post Fiat score
 
-A number from 0 to 100. It measures **how much of the system has passing checks in force**. That is less than proof: a passing test at block 3 missed a fault at block 2,200. It is computed from recorded checks by fixed arithmetic. Computing it calls no model.
+A number from 0 to 100. It measures how much of the system, weighted by what rests on each part, has evidence in force and fits together. A system with open faults, thin design and untested bridges scores low. A system that is specified, proved, tested on real machines and joined by tested bridges scores high.
+
+That is less than proof of perfection: a passing test at block 3 missed a fault at block 2,200. The score is computed from recorded checks by fixed arithmetic. Computing it calls no model.
 
 Two consequences are intended:
 
 - **Finding a problem lowers the score.** A failing check turns its target red and caps it. A failing check on a pair halves both ends. A new pair that nobody has tested enters the average at 0. The system did not get worse. Less of it was checked than was thought.
-- **A harder rule lowers the score.** Section 6.6.
+- **A harder rule lowers the score.** Section 7.6.
 
-### 6.1 The function
+### 7.1 The function
 
 All scores inside the calculation are exact fractions from 0 to 1.
 
-**Step 1. Base score.** For each scored object or pair *x*:
+**Step 1. Base score.** For each scored object, pair or set *x*:
 
 `base(x) = points earned / points needed`
 
-*Points needed* is the sum over the kinds in `needs`. *Points earned* is the sum over those kinds that have a check in force that has not failed and that meets the object's `conditions_required`.
+*Points needed* is the sum over the kinds in `needs`. A kind earns points when it has a check in force that has not failed, that meets the object's `conditions_required`, that is confirmed where section 3.4 requires it, and when no failing check of that kind is in force on *x*.
 
 **Step 2. Caps.** Applied in this order:
 
@@ -362,74 +571,101 @@ A problem nobody owns counts for nothing. Assigning an owner is the first thing 
 
 **Step 3. Pair factor.** For each scored object *x*:
 
-- `factor(x) = 0.5` if any pair of *x* has a failing check in force.
+- `factor(x) = 0.5` if any pair or set containing *x* has a failing check in force.
 - Otherwise `factor(x) = 1`.
 
-So a connection shown to be broken halves both of its ends. An untested pair does not touch its ends. It costs through its own base of 0 in step 4. A passing check on a pair can only raise the score. For a pair itself, `factor = 1`.
+So a connection shown to be broken halves each of its members. An untested pair does not touch its members. It costs through its own base of 0 in step 4. A passing check on a pair can only raise the score. For a pair or set itself, `factor = 1`.
 
-**Step 4. The whole.**
+`counted(x) = base(x) after caps × factor(x)`
 
-`score = 100 × Σ weight(x) × base(x) × factor(x) / Σ weight(x)`
+**Step 4. Each vertical.**
 
-The sum runs over every scored object and pair that is not grey. `weight(x)` is the weight of its vertical. A pair across two verticals takes the mean of the two weights. The result is rounded once, to one decimal place, half up.
+`V(v) = Σ share(x, v) × counted(x) / Σ share(x, v)`
 
-### 6.2 Points and default needs
+The sums run over every scored object, pair and set that is not grey. An object has a share of 1 in its own vertical. A pair or set has, in each vertical, a share equal to the fraction of its members that are in that vertical. A pair inside one vertical therefore counts once there. A pair across two verticals counts half in each.
+
+**Step 5. The whole.**
+
+`score = 100 × Σ W(v) × V(v) / Σ W(v)`
+
+The sums run over the verticals that have something scored. `W(v)` is the vertical's `weight`: a whole number from 1 to 5 that says how much economic value rests on that vertical. The founder sets it by a logged action. It is 1 until he does. The result is rounded once, to one decimal place, half up.
+
+Every vertical therefore counts by its weight and not by how many objects it holds.
+
+Three readings are shown with the score, so that it cannot flatter:
+
+- **Coverage:** how many scored-type objects are not grey, out of how many exist.
+- **Element score** and **bridge score:** the same rule applied to elements alone, and to pairs and sets alone.
+
+### 7.2 Points and default needs
 
 | Kind | Points | Earned |
 | --- | ---: | --- |
-| `document_score` | 20 | 20 × recorded score ÷ 100 |
+| `document_score` | 20 | 20 × the number that counts ÷ 100 |
+| `proof` | 20 | 20 × recorded `coverage` |
 | `test` | 15 | all, on a pass |
 | `independent_read` | 15 | all, on a pass |
 | `replay` | 10 | all, on a pass |
-| `proof` | 20 | 20 × recorded `coverage` |
 | `field` | 20 | all, on a pass |
 | `live` | 20 | all, while the measurement is inside its limit |
+| `acceptance` | 10 | all, on a pass |
 
 | Type | Needs by default | Points needed |
 | --- | --- | ---: |
 | `component` | `document_score`, `test`, `independent_read`, `field` | 70 |
 | `component` marked core | the same, plus `proof` and `replay` | 100 |
-| `asset` | `live`, `independent_read` | 35 |
-| `position` | `live` | 20 |
-| pair | `test`, `field` | 35 |
+| `component` that is a pillar | its needs, plus `acceptance` | 80, or 110 if core |
+| `asset` | `document_score`, `live`, `independent_read` | 55 |
+| `asset` marked core | the same, plus `proof` | 75 |
+| `position` | `document_score`, `live` | 40 |
+| pair or set | `document_score`, `test`, `field` | 55 |
+| pair or set with a core member | the same, plus `proof` | 75 |
 
-The harness's number and the proof's coverage are recorded on the check when it is attached. The score uses the recorded number, so the arithmetic gives the same answer every time.
+The harness's numbers and the proof's coverage are recorded on the check when it is attached. The score uses the recorded numbers, so the arithmetic gives the same answer every time.
 
-**Why these numbers.** `field` and `proof` carry the most points because every fault in section 1.2 was found on real machines or by reading for a property, after tests had passed. The red cap of 0.4 keeps a well-tested broken thing below a half-tested working one. The pair factor of 0.5 makes a broken connection cost as much as losing half of each end. They are first proposals. The test vectors make it cheap to try others against the same map (decision 2).
+**Why these numbers.** `document_score` and `proof` are the founder's two primitives, and `field` is where every fault in section 1.2 was found, after tests had passed. Those three carry the most points. The red cap of 0.4 keeps a well-tested broken thing below a half-tested working one. The pair factor of 0.5 makes a broken connection cost as much as losing half of each member. They are first proposals. The test vectors make it cheap to try others against the same map (section 17).
 
-### 6.3 A worked example
+### 7.3 A worked example
 
-Made-up data, chosen to exercise every step. Three components and one pair, equal weights, no owners recorded.
+Made-up data, chosen to exercise every step. Vertical L has weight 2 and holds A and B. Vertical M has weight 1 and holds C. The pair {B, C} crosses both, so it counts half in each. No owners are recorded.
 
-| Object | Status | Needs | Passing checks in force | `base` | After caps | `factor` | Counts as |
-| --- | --- | ---: | --- | ---: | ---: | ---: | ---: |
-| A (core) | Green | 100 | `test` 15, `independent_read` 15 | 0.30 | 0.30 | 1 | 0.300 |
-| B | Red | 70 | `test` 15, `independent_read` 15 | 0.43 | 0 | 0.5 | 0.000 |
-| C | Yellow | 70 | `test` 15 | 0.21 | 0 | 0.5 | 0.000 |
-| Pair {B, C} | Red | 35 | none passing; `field` failed | 0 | 0 | 1 | 0.000 |
+| Object | Vertical | Status | Needs | Passing checks in force | `base` | After caps | `factor` | Counts as |
+| --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: |
+| A (core) | L | Green | 100 | `test` 15, `independent_read` 15 | 0.30 | 0.30 | 1 | 0.300 |
+| B | L | Red | 70 | `test` 15, `independent_read` 15 | 0.43 | 0 | 0.5 | 0.000 |
+| C | M | Yellow | 70 | `test` 15 | 0.21 | 0 | 0.5 | 0.000 |
+| Pair {B, C} | L and M | Red | 55 | none passing; `field` failed | 0 | 0 | 1 | 0.000 |
 
-`score = 100 × (0.300 + 0 + 0 + 0) ÷ 4 = 7.5`
+`V(L) = (0.300 + 0 + ½ × 0) ÷ 2.5 = 0.12` and `V(M) = (0 + ½ × 0) ÷ 1.5 = 0`
+
+`score = 100 × (2 × 0.12 + 1 × 0) ÷ 3 = 8.0`
 
 Now assign owners to B, C and the pair. B is capped at 0.4 for being red. C keeps its 15/70. Both are halved by the failed pair:
 
-`score = 100 × (0.300 + 0.4 × 0.5 + 15/70 × 0.5 + 0) ÷ 4 = 15.2`
+`V(L) = (0.300 + 0.4 × 0.5 + ½ × 0) ÷ 2.5 = 0.2` and `V(M) = (15/70 × 0.5 + ½ × 0) ÷ 1.5 = 1/14`
 
-Now the pair's `field` test passes on real machines, the pair is set yellow, and B and C are no longer halved. The pair earns 20 of 35:
+`score = 100 × (2 × 0.2 + 1/14) ÷ 3 = 15.7`
 
-`score = 100 × (0.300 + 0.4 + 15/70 + 20/35) ÷ 4 = 37.1`
+Now the pair's `field` run passes on real machines, and its bridge document is scored: 90 on its own and 70 against its origin, which counts as 70 and earns 14 points. Both checks are confirmed. The pair is set yellow. It has 34 of 55. B and C are no longer halved:
+
+`V(L) = (0.300 + 0.4 + ½ × 34/55) ÷ 2.5 = 111/275` and `V(M) = (15/70 + ½ × 34/55) ÷ 1.5 = 403/1155`
+
+`score = 100 × (2 × 111/275 + 403/1155) ÷ 3 = 38.5`
+
+The bridge document's 70 is below the line. It earns its share, and the pair could not be a solid green on it.
 
 These three calculations are the first test vectors in `superstructure/scoring/`.
 
-### 6.4 Two scores
+### 7.4 Two scores
 
 There are exactly two, and each is labelled:
 
-- The **public score** uses only public objects, public pairs and the checks on them, in every step including the pair factor. Anyone can recompute it.
-- The **team score** uses public and team objects in the same way. Anyone with team access can recompute it.
+- The **public score** uses only public objects, pairs and sets and the checks on them, in every step including the pair factor. Anyone can recompute it from an anchored snapshot.
+- The **operator score** uses public and `operators` objects in the same way. Anyone with operator access can recompute it.
 
-A pair is as restricted as its more restricted end. Private objects are in neither score, so no score can reveal one. That is a blind spot, and it is shown: the team view carries a count of open private problems beside the score.
+A pair is as restricted as its most restricted member. Private objects are in neither score, so no score can reveal one. That is a blind spot, and it is shown: the operator view carries a count of open private problems beside the score.
 
-### 6.5 What the score can be gamed by
+### 7.5 What the score can be gamed by
 
 The score can be raised without making anything better, in ten ways:
 
@@ -444,58 +680,94 @@ The score can be raised without making anything better, in ten ways:
 9. Moving a red to yellow, which lifts the 0.4 cap.
 10. Never recording a file, a dependency or a pair that exists in fact.
 
-The first nine are logged actions. The map lists every action of those nine kinds since the last meeting in one view, so they are seen at the next one. The tenth leaves no trace. Three lists make it visible: changed files that belong to no component, each component's entries in `depends_on` that have no pair, and every component whose `depends_on` is empty. The founder decides whether the first four require his confirmation (section 15).
+The first nine are logged actions. The map lists every action of those nine kinds since the last meeting in one view, so they are seen at the next one. Coverage shows the third and fourth at a glance. The tenth leaves no trace. Three lists make it visible: changed files that belong to no component, each component's entries in `depends_on` that have no pair, and every component whose `depends_on` is empty. Only the founder can change a vertical's weight. He also decides whether the first four require his confirmation (section 17).
 
-### 6.6 Rule versions
+### 7.6 Rule versions and better models
 
 The rule has a version number. Every score is stored with the version that produced it.
 
-A better model or a harder review finds faults that were always there. Under a stricter version, the same snapshot scores lower. The interface shows which version a number came from and can show one snapshot under two versions.
+The founder's point about models is two forces, and each is a mechanism here:
+
+- **A better model does more work, so the score rises.** More checks pass for each unit of inference spent (section 12.4).
+- **A better model sees more, so the score falls.** When a stronger model is adopted for the harness or for reading, a new rule version names it as the minimum. Document scores and reads made by weaker models stop counting. The score drops on the day of adoption. Running them again with the new model is the work that drop generates.
+
+Under a stricter version, the same snapshot scores lower. The interface shows which version a number came from and can show one snapshot under two versions.
+
+### 7.7 The score is itself proved
+
+The score function is a mathematical primitive of SuperStructure, so the founder's second element applies to it. A new Lean package, `superstructure-score`, models steps 1 to 5 over rational numbers and proves five things:
+
+1. **Bounded.** For every snapshot, the score is at least 0 and at most 100.
+2. **Determined.** The score depends on the snapshot and the rule version, and on nothing else.
+3. **Monotone.** If two snapshots differ only in that one object's base is higher in the second, the second's score is not lower.
+4. **A failure never helps.** For an object that is already scored, adding a failing check and the red it causes never raises the score. This does not hold for a grey object, which a failing check brings into the score for the first time.
+5. **The vectors.** The three calculations of section 7.3 and the three of section 13 evaluate to the stated numbers.
+
+The same vectors run against the code in `superstructure/scoring/`, which is what ties the model to the code. The check's coverage is stated when it is attached.
 
 ---
 
-## 7. How the map stays current
+## 8. How the map stays current
 
 A map entered by hand goes out of date. Each kind of change has a named source.
 
 | What changes | How SuperStructure learns | What it does |
 | --- | --- | --- |
-| A pull request gets a new commit. | GitHub webhook. | Expires the reads on that pull request. |
-| A pull request merges. | GitHub webhook. | Works out the components touched from `paths.toml` and applies section 2.4.1 to each. |
-| Tests finish on `main`. | GitHub webhook. | Attaches a `test` check to each component at that commit. |
-| A document gets a new revision. | Task Node Docs. | Expires its `document_score`. |
-| A live measurement moves. | A scheduled probe, one per `live` check. | Attaches a new `live` check. |
-| A release is cut or validators move to it. | The release tooling. | Expires passing `field` checks on the old release. |
-| A `field` test, a read, or a proof is done. | By hand, by the actor who did it. | That actor attaches the check. |
+| A pull request gets a new commit. | A GitHub webhook. Task Node has none today; STEP 3 adds the receiver. | Expires the reads on that pull request. |
+| A pull request merges. | The same webhook. | Works out the components touched from `paths.toml` and applies section 3.5 to each. |
+| Tests finish on `main`. | The same webhook. | Attaches a `test` check to each component at that commit. |
+| The Lean checker runs. | The result of `scripts/check-lean-formal-proofs` in continuous integration. | Expires a `proof` whose package no longer builds. |
+| A repository document changes. | The same webhook, by path. | Expires its `document_score`. |
+| A Docs document changes. | A client with access reports the new hash when it saves a version. | Expires its `document_score`. |
+| A live measurement moves. | A scheduled probe, one per `live` check: the chain through `server/l1/read-rpc.js`, each NAVCoin through the registry snapshot. | Attaches a new `live` check. |
+| A release is cut or validators move to it. | The release tooling. | Expires passing `field` and `acceptance` checks on the old release. |
+| A task is accepted, submitted, rewarded or cancelled. | Task Node's own task state. | Updates `tasks` and `last_task_at`, and closes the task on the object. |
+| The harness is run, or a `field` run, a read, a proof or an acceptance is done. | By the actor who did it. | That actor attaches the check. |
 
 Proposed ages after which a passing check expires even if nothing changed: `live`, one day. `field`, thirty days. All others, only when the version changes.
 
-A webhook can be missed. Once a day the system compares the map with GitHub and Task Node Docs and logs any action it should have taken.
+A webhook can be missed. Once a day the system compares the map with GitHub, the chain and Task Node and logs any action it should have taken. The map shows when it last did so.
 
 ---
 
-## 8. Next actions
+## 9. Next actions
 
-SuperStructure proposes work. Version 1 uses fixed rules, in this order of priority:
+SuperStructure proposes work. It reads two things: the present state, and the history that led to it. Version 1 uses fixed rules, in this order of priority.
 
-| Priority | Condition | Proposed action |
-| ---: | --- | --- |
-| 1 | A red object has no owner. | Assign one. |
-| 2 | A failing check has no open task. | Open the task. |
-| 3 | A status is hollow. | Run the missing check. |
-| 4 | A merged change has no `independent_read`. | Read it. |
-| 5 | A pair has no checks. | Test the pair. |
-| 6 | A component has a `test` and no `field` check. | Test it on real machines. |
-| 7 | A decision has no task following from it. | Open the task. |
-| 8 | A component's `document_score` is below 80. | Revise the document. |
+| Priority | Reads | Condition | Proposed action |
+| ---: | --- | --- | --- |
+| 1 | State | A red object has no owner. | Assign one. |
+| 2 | State | A failing check has no open task. | Open the task. |
+| 3 | History | An object's counted score fell since the last meeting, and no open task names the cause. | Open a task to explain the fall and repair it. |
+| 4 | State | A status is hollow. | Run the missing check. |
+| 5 | State | A check is awaiting confirmation. | Confirm it, or correct it. |
+| 6 | State | A merged change has no `independent_read`. | Read it. |
+| 7 | State | A pair or set has no checks. | Write its bridge document and test it. |
+| 8 | History | Two objects were changed by the same merged pull request three times, and have no pair. | Propose the pair. |
+| 9 | History | An object changed status three times in thirty days. | Propose a pair with the object it most often changed with, or a harder check. |
+| 10 | State | A component has a `test` and no `field` check. | Test it on real machines. |
+| 11 | State | A core object, or a pair with a core member, has no `proof`. | Attach the Lean package that covers it, or write one. |
+| 12 | State | A `document_score` is below 86. | Rewrite from the harness's critiques and score again. |
+| 13 | History | A claim lapsed twice on one object with no action between. | Reassign it. |
+| 14 | State | A decision has no task following from it. | Open the task. |
+| 15 | State | An object has stayed grey and unassessed through one meeting. | Assess it. |
+| 16 | Graph | A ticker with an open position has an open model question, and a matched contributor who has not been asked. | Issue the research task to that contributor (section 12.2). |
 
-Inside one priority, proposals are ordered by how much each would raise the score if its check passed. An accepted proposal becomes a Task Node task. "Worst first", wherever this document uses it, means red, then yellow, then hollow green, and inside each the lowest counted score first. A later version may let a model propose actions. Its proposals pass through the same order and the same acceptance.
+Inside one priority, proposals are ordered by how much each would raise the score if its check passed. Where cost has been recorded for that kind of action, they are ordered by gain for each unit of cost. Each proposal carries its rule, its target, the action, the expected gain, and the revisions that triggered it.
+
+"Worst first", wherever this document uses it, means red, then yellow, then hollow green, and inside each the lowest counted score first.
+
+**How a proposal becomes work.** An accepted proposal becomes a task request to Task Node, carrying the objective and the object's id. Task Node generates the task, as the Layer 1 mandate requires: a request is not a task specification. The task is offered on the vertical's Hive board, routed by verified badges as Network Tasks already are, and rewarded on verification as tasks already are. When the task's check passes, the score gain is recorded on the task and on the contributor who did it.
+
+This is how the revision history moves the aggregate: a change in the log trips a rule, the rule proposes an action, an agent or a person takes it as a task, and the task's check changes the score.
+
+A later version may let a model propose actions. Its proposals pass through the same order and the same acceptance.
 
 ---
 
-## 9. Agents
+## 10. Agents
 
-The guide is `superstructure/AGENTS.md`. Its rules:
+The guide is `superstructure/AGENTS.md` (new). Its rules:
 
 1. **Read before acting.** Fetch the object, its checks, any claim on it, and the last actions on it.
 2. **Claim it.** One writer at a time. Release it when you stop.
@@ -505,96 +777,145 @@ The guide is `superstructure/AGENTS.md`. Its rules:
 6. **Record the founder's decisions as decisions.** Never record your own choice as his.
 7. **Leave the next step.** When you stop, the object has an owner and an open task, or it is solid green.
 
-**Who an agent is.** An actor is a Task Node account, a client name (Claude Code, Antigravity, Codex), and a **session id** issued when the session connects. Two sessions under one account are two actors in the log. That is what lets one agent see what another did. Independence of a read is decided by account, not by session (section 2.4, rule 5). A claim is renewed by claiming again.
+**Who an agent is.** An actor in the log is three things together:
+
+- **Task Node identity:** the account and its linked wallet. Every tool result already names both.
+- **App identity:** the connected device and the agent client on it, such as Claude Code, Codex or Antigravity. `/connect` already lists these and revokes them one at a time.
+- **Session id:** new. Issued when a session connects.
+
+Two sessions under one account are two actors in the log. That is what lets one agent see what another did. A claim is renewed by claiming again.
+
+An agent's action is authenticated by its device token. It is not a wallet signature, and the log records which of the two each action is. An agent that holds a wallet seed may sign its actions as envelopes, as wallet-signed clients already do for task events.
 
 | Tool | Does |
 | --- | --- |
-| `superstructure_get` | Reads an object, its state, checks, claim and recent actions. |
-| `superstructure_list` | Lists objects by vertical, status, owner or evidence. |
+| `superstructure_get` | Reads an object, its state, checks, claim, recent actions and source document. |
+| `superstructure_list` | Lists objects by vertical, type, status, owner or evidence. |
 | `superstructure_log` | Reads what every actor has done since a given revision. |
 | `superstructure_act` | Performs one action from section 2.5, including `claim` and `release`. |
-| `superstructure_next` | Returns the ranked next actions. Arrives with STEP 4. |
+| `superstructure_next` | Returns the ranked next actions, for everyone or for one contributor. Arrives with STEP 4. |
+| `superstructure_score` | Returns a score, its coverage and its breakdown, at any revision and rule version. Arrives with STEP 4. |
+
+Signatures are in [Appendix B](#appendix-b-records-and-tool-signatures). Finishing a task uses the tools that exist, `tasknode_task_action` and `tasknode_submit_evidence`. When the task closes, the feed in section 8 updates the object.
+
+An agent's action reaches every open map within two seconds (section 6.7). So what an agent does between meetings is what the next meeting looks at.
 
 ---
 
-## 10. Identity and access
+## 11. Identity and access
 
-Identity is the wallet. A person signs with their wallet. An agent's action is tied to its account and session by Task Node. It is authenticated by the connection and is not a wallet signature. The log records which of the two each action is.
+**Identity is the wallet.** Nothing in the model is a company, a department or a job title. The unit is a wallet and what it has done. That is what lets SuperStructure live outside corporations and governments, as the founder intends. A member is anyone whose wallet has taken a task.
+
+A person approves each action with their wallet, through the short-lived, single-use wallet challenge that Team invitations already use. An agent's action is tied to its account, device and session by Task Node (section 10).
 
 | Visibility | Who sees it |
 | --- | --- |
 | `public` | Anyone. |
-| `team` | Any contributor with a team role in Task Node. The default for a new object. |
-| `private` | Named contributors only. |
+| `operators` | Accounts that pass the Hive Brain operator gate. The default for a new object. |
+| `private` | Named contributors only, by account or wallet. |
+
+Operators see the map in Hive Brain. The public map holds public objects only and is a read-only view outside that gate. Task Node's Team feature grants read access to task history and nothing else. It is not this gate, and SuperStructure does not widen it.
 
 Rules:
 
-- **An object you cannot see does not exist for you.** It is not drawn and not counted in any rollup you see, except in the bare count of open private problems beside the team score (section 6.4). Private objects are in no score.
-- **A pair may be private while its ends are not.** That is how an unpublished fault between two components is recorded. It stays out of both scores until it is published or fixed.
+- **An object you cannot see does not exist for you.** It is not drawn and not counted in any rollup you see, except in the bare count of open private problems beside the operator score (section 7.4). Private objects are in no score.
+- **A pair may be private while its members are not.** That is how an unpublished fault between two components is recorded. It stays out of both scores until it is published or fixed.
 - **An open security problem that is not already published is private until fixed.**
 - **Meeting mode shows only what every attendee can see.**
-- **Trading objects follow the Finance Hub's information barriers.**
+- **Trading objects follow Finance Hub access and the Pillar 10 firewall.** A claim that the firewall refuses is not stored in SuperStructure either.
+- **Users are counted, not listed.** The Task Node wiki's policy is that links between public-chain identities are sensitive. A wallet becomes an object only when its holder takes a task.
 - **Making an object public is an action,** by its owner.
 - **A private action is in the log for everyone as a hash only.** The chain of hashes stays whole, and those with access see the content.
+- **Private content in version 1 is held in Postgres behind access checks,** as Chat and Context are. Sealing it to named wallets uses the protocol's existing private envelope and comes after version 1.
 
 Who may do what:
 
 | Action | Who |
 | --- | --- |
-| Attach a check, confirm another account's check, add a note, claim, create a pair, set red, move a green or grey to yellow | Any team contributor, person or agent. |
-| Set green | Any team contributor. The store refuses it unless a passing check is in force and no failing check is. |
-| Assign an owner to an object that has none, open a task | Any team contributor. |
+| Attach a check, confirm another account's check, add a note, claim, create a pair or set, set red, move a green or grey to yellow | Any operator, person or agent. |
+| Set green | Any operator. The store refuses it unless a passing check is in force and no failing check is. |
+| Assign an owner to an object that has none, open a task | Any operator. |
 | Change the owner, close a task | The current owner, or the founder. |
-| Cut `needs`, remove `core`, set grey, retire, change `paths`, make private | The owner. See decision 5. |
+| Cut `needs`, remove `core`, set grey, retire, change `paths`, make private | The owner. See section 17. |
 | Move a red to yellow | A person, by a `decide` action. |
 | Record a decision | The founder, or the object's owner. An agent records one only as "decided by" a named person. |
+| Set a vertical's weight | The founder. |
 
 ---
 
-## 11. Capital markets
+## 12. The economy
 
-Post Fiat works in capital markets, and the map must be able to hold a trading business as well as a software one. This section fixes the types so that the Layer 1 work in version 1 does not have to be redone. It is built at STEP 6.
+Post Fiat is an economic system meant to fund its own development. SuperStructure is where that loop is visible as state. Capital markets is its first area, for a plain reason: the objects there have prices, and a machine can read their state.
+
+### 12.1 The loop
 
 ```mermaid
 flowchart LR
-    T[Tickers] -- covered by --> C[Contributors]
-    C -- do --> K[Tasks]
-    K -- produce --> R[Research]
-    R -- guides --> P[Positions]
-    P -- make --> N[Profit]
-    N -- pays for --> I[Inference]
+    T[Tickers] -- matched to --> C[Contributors]
+    C -- take --> K[Tasks]
+    K -- produce --> R[Research and claims]
+    R -- sharpen --> P[Positions and NAVCoins]
+    P -- earn --> N[Profit]
+    S[Swaps and fees on the chain] -- earn --> N
+    N -- pays for --> I[Inference and rewards]
     I -- runs --> K
+    I -- raises --> F[Post Fiat score]
 ```
 
-- A **ticker** points at the contributors who cover it and the documents written about it.
-- A **position** has a live state: size, profit and loss, and distance to its risk limit. Its checks are `live` checks read from the venue.
-- A **NAVCoin** is an asset. Its `live` check is its reserve proof against its supply.
-- **Profit and inference cost** are recorded per vertical, so the map shows what each line of work earns and spends.
+### 12.2 Capital markets objects
 
-SuperStructure shows these. It does not place trades or move funds.
+- A **ticker** is an entry in the Finance Hub coverage universe. Its edges are the contributors matched to it, the research model and the claims about it, the positions and NAVCoins that hold it, and its perpetual contract on Hyperliquid where one exists.
+- **That graph decides task issuance.** Pillar 10 already matches contributors to tickers by their confirmed knowledge areas. Rule 16 of section 9 reads the graph: where a position is open, a model question is open, and a matched contributor has not been asked, it issues the task. The answer is alpha that accrues to the system.
+- **Alpha is recorded as an action.** When a contributor's claim is cited in a model update, that is an action on the ticker, by that contributor, in the log.
+- A **position** has a live state: size, profit and loss, and distance to its risk limit. Its checks are `live` checks read from the reserve reader or the venue. Its document is its ticker's research model.
+- A **NAVCoin** is a core asset. Its `live` check is its finalised net asset value, its supply and its source custody, read from the registry snapshot and held inside the limits its route sets. Its proof is the `navcoin-vault` package.
+
+### 12.3 The chain as activity
+
+The chain is not only code to be verified. It is swaps, and users making them. Swaps is a Layer 1 object with `live` measurements read from the chain's history: swaps per day, distinct wallets per day, and fees burned. Users appear there as counts.
+
+### 12.4 Flows, and the inference harness
+
+Money in and money out are recorded for each vertical as `live` measurements: trading profit and loss, affiliate income and fees on one side, and spend on inference and on task rewards on the other. Hosted inference is already costed for each provider call. An agent working on its own machine reports the `cost` of an action when it knows it.
+
+That gives the ratio the founder is after: **score gained for each unit of inference spent**, by vertical and by rule. SuperStructure is an inference harness in this exact sense. `superstructure_next` is the queue that inference is pointed at, and the ratio says where pointing it pays.
+
+### 12.5 Why anyone joins
+
+Each member joins for their own reasons. The map gives each one three things:
+
+- **What to do next, and what it pays.** An accepted proposal is a task on a board, with the reward Task Node attaches to it.
+- **A record.** Every task that moved the score is on their contributor object, with the gain.
+- **Access.** The Finance Hub tier is designed to go to active validators and to the top 30 contributors on the Task Node leaderboard.
+
+SuperStructure adds no token and no new reward. It points the existing ones at what raises the score, and the Hive grows by people following their own interest toward it.
+
+### 12.6 The basis for a model
+
+Every action is stored as: the snapshot hash before, the actor, the action, the snapshot hash after, the change in score, and the cost. That is one training example for a model that proposes actions. The log is exported as JSON lines in that shape. Training on it comes after version 1.
+
+SuperStructure shows all of this. It does not place trades or move funds.
 
 ---
 
-## 12. The first map
+## 13. The first map
 
-The Layer 1 as recorded on 1 December 2026: ten components and one pair. Each component has the default `needs` unless marked. Every fact in it is already published in the public `postfiatl1v2` repository, in its milestone pages and handoffs.
+The map as it would be loaded on 1 December 2026: 29 rows in five verticals. Twelve are assessed and seventeen are grey.
+
+### 13.1 The assessed rows: Layer 1 safety, and the wallet
+
+Eleven components and one pair. Each component has the default `needs` unless marked. Every fact in the table but one is already published in the public `postfiatl1v2` repository, in its status pages and its handoffs, the latest being the handoff of 1 December 2026. The exception is the wallet row, which is the founder's own report.
 
 Each core row requires that a `test` builds its chain to the live chain's height or above, and that a `field` check uses six or more separate machines.
 
-The feeds do not exist yet. The checks below were entered by hand from pull requests and handoffs, with the conditions those sources state. None has been confirmed by a second account. The scores below count them as if confirmed; counted strictly, the score of this map today is 0.
-
-Three things are true of the whole table, and each is a next action:
-
-- **No row has an owner or a task.** Assigning them is the first act of the first meeting. Until then every yellow and red row counts for 0.
-- **No row has a `document_score` or a `proof`.** The Lean models merged in pull request #369 are not attached to any object. Attaching each, with a coverage figure, is open work.
-- **Every row lacks a passing check for one or more of its `needs`.** The last column names them.
+The feeds do not exist yet. The ten checks in the table were copied in by hand from pull requests and handoffs, with the conditions those sources state. None has been confirmed by a second account.
 
 | Object | Status | Evidence | Reason | Checks in force: kind, result, conditions | No passing check for |
 | --- | --- | --- | --- | --- | --- |
 | Issuer key off the validators | Green | Partial | Removed from all six. | `field`, pass. Release `train-a-r9`. A search of all six live machines. | `document_score`, `test`, `independent_read` |
 | Validator block production (core) | Red | Solid | The repair in #374 let the chain continue in 1 run of 4 with one validator off. | `field`, fail. `main` with #374. Six machines on three continents, one switched off. `test`, pass, one machine, height not recorded, so it earns nothing. | All six |
 | Wallet proxy | Yellow | Hollow | It still starts every block. The founder decided the validators must do that themselves. | None. | All four |
-| Pair: {Validator block production, Wallet proxy} | Red | Solid | With one validator off and the proxy idle, the chain stalled 12 times in 12. | `field`, fail. `main` on 1 December. Six machines on three continents, one switched off. | `test`, `field` |
+| Pair: {Validator block production, Wallet proxy} | Red | Solid | With one validator off and the proxy idle, the chain stalled 12 times in 12. | `field`, fail. `main` on 1 December. Six machines on three continents, one switched off. | All four |
 | Skip a dead proposer (core) | Green | Partial | 1.14 s at block 3 and 1.25 s at block 3,000, on one machine. | `test`, pass. Pull request #387. One machine, at block 3,000, above the live height. `independent_read`, pass. | `document_score`, `field`, `proof`, `replay` |
 | Live block time. `needs` adds `live`. | Red | Solid | 9 s and more per block. Cause not found. | `live`, fail. Release `train-a-r9`. Limit 2.0 s, the round time measured on the six test machines. | All five |
 | Governance needs a quorum (core) | Yellow | Hollow | Repaired in #386. A repair for one key being counted twice is still open. | `test`, pass. Pull request #386. One machine, height not recorded, so it earns nothing. | All six |
@@ -602,61 +923,334 @@ Three things are true of the whole table, and each is a next action:
 | Separate signer (core) | Yellow | Hollow | Merged in #364. No live validator uses it. | `test`, pass. Pull request #364. Height not recorded, so it earns nothing. | All six |
 | The first block fixes the chain's identity (core) | Red | Hollow | Validator keys and opening balances are outside its hash. | None. Found by reading the code. | All six |
 | One signature scheme | Yellow | Hollow | The chain accepts one scheme and has no way to change it. | None. Found by reading the code. | All four |
+| Wallet. `needs` adds `live`. | Yellow | Hollow | The founder reports that it is slow. No measurement of its latency is attached. | None. | All five |
 
-**The score of this map is 5.3.** Only the two green rows count: 20 of 70 and 30 of 100. The nine yellow and red rows have no owner and count for 0. With an owner on every row and nothing else changed it is 7.3, because "Supply of 100 billion" then counts its test, 15 of 70. The low number is the point: a great deal of Layer 1 work is merged, and very little of it has a check in force that this map can show.
+**The score of this map, three ways:**
 
-Six of the eleven rows are hollow yellow or red. That is the honest state: the problems are believed, and nobody has yet written the test that shows each one.
+- **As loaded, counted strictly: 0.** No check has been confirmed.
+- **After a second account confirms the ten checks, with nothing else changed: 4.9.** Only the two green rows count, 20 of 70 and 30 of 100, across twelve rows. The ten yellow and red rows have no owner and count for 0.
+- **With an owner on every row as well: 6.7.** "Supply of 100 billion" then counts its test, 15 of 70.
 
-The founder's own example is one more row of the same shape: the wallet, yellow, with a one-sentence reason for its latency, the measurement attached as a `live` check, and the document open beside it.
+Only the Layer 1 has anything scored, so each of these is also the whole score. Coverage is 12 of 29. The low number is the point: a great deal of Layer 1 work is merged, and very little of it has a check in force that this map can show.
+
+Three things are true of the whole table, and each is a next action:
+
+- **No row has an owner or a task.** Assigning them is the first act of the first meeting.
+- **No row has a `document_score` or a `proof`.** Five Lean packages exist and none is attached to a row. Attaching each, with a coverage figure, is open work.
+- **Every row lacks a passing check for one or more of its `needs`.** The last column names them.
+
+Seven of the twelve rows are hollow yellow or red. That is the honest state: the problems are believed, and nobody has yet written the test that shows each one.
+
+**The wallet is the founder's own example.** When a latency probe is attached as its `live` check, the row becomes a solid yellow, its reason cites the measurement, and its document opens beside it. A person or an agent can then open the same row, see why it is yellow, and share it with the teammate who owns the repair. Its likely cause is a candidate pair: {Wallet, Live block time}.
+
+### 13.2 The grey rows
+
+Seventeen rows are on the map and unassessed. They are the pillars of the Big Milestone and the parts the founder named.
+
+| Vertical | Grey rows |
+| --- | --- |
+| The Layer 1 (6) | Message protocol and payments (Pillar 2). Validator program (Pillar 3). NFT system (Pillar 4). Local App (Pillar 5). Private transactions. Swaps. |
+| NAVCoins and trading profit and loss (4) | NAVCoin fees and SDK (Pillar 7). On-chain identity (Pillar 8). Finance Hub (Pillar 9). Hyperliquid NAVCoin and FX fix. |
+| The Task Node and SuperStructure (5) | Hive governance (Pillar 1). Hive identity (Pillar 6). Information Hive Mind (Pillar 10). Task Node. SuperStructure. |
+| The GoodAlexander X account (1) | The account. |
+| Affiliate profit and loss from trade recommendations (1) | Trade recommendations. |
+
+What is on record for them is the status sheet of 27 November. For every pillar it records code in open pull requests, founder acceptance not started, and guides and blog posts in draft. The one exception is Pillar 5, whose private payments were merged and proved on the devnet in blocks 1912 to 1914. None of that has been checked since, so none of it is entered as a status. Setting a colour on each row is work for the first meeting.
+
+Two kinds of row are not entered by hand at all. Each registered NAVCoin and each position becomes a row when its feed is connected, in STEP 3 and STEP 6.
+
+SuperStructure's own row is grey for a different reason: it is not started. Its source is this document, whose scores are stated at the top.
 
 ---
 
-## 13. Build order
+## 14. Build order
 
-Each step is usable before the next begins.
+Each step is usable before the next begins. When this specification passes the gate and locks, this section becomes its milestone document, with a task marker on each line, as the Layer 1 mandate requires.
 
-**STEP 1. The store, the log, and the map.** Objects, pairs, checks, actions, revisions. The map and the object panel in the Hive Brain, with documents opening in place. A person can assign an owner, change a status and record a decision from the panel. The first map is loaded from section 12.
-*Done when* the founder and a developer hold a meeting on the Layer 1 from it, open no other page, and leave with an owner on every yellow and red row.
+**STEP 0. Clear the ground.**
 
-**STEP 2. The agent tools.** `get`, `list`, `log`, `act`, with session ids and claims.
-*Done when* two agent sessions work on two objects, each can list what the other did, and a second claim on a claimed object is refused.
+- Add `superstructure/` with this specification, `AGENTS.md`, `paths.toml` and the schemas.
+- Store the founder's prompt as a prompt document and set it as this specification's `origin`.
+- Remove the old references. Put a notice on the archived repository's readme that points here. Search Task Node Docs and the Hive project documents for the word, and delete or rewrite each hit. List every hit and what was done to it in the pull request.
+- Leave the one line in `prompts/docs/trading_coach_v1.md` as it is, unless the founder rules otherwise (section 17).
 
-**STEP 3. The feeds.** The sources in section 7.
-*Done when* a new commit on a pull request expires its checks with no person acting, and a finished test run attaches a `test` check.
+*Done when* a case-insensitive search of both repositories returns only `superstructure/` paths and that one line, and the pull request lists every other hit and its fate.
 
-**STEP 4. The score and next actions.**
-*Done when* the code reproduces the three numbers in section 6.3 and the two in section 12, an expired passing check lowers the score, a passing check on a pair raises it, and `superstructure_next` returns its proposals for the first map in priority order. Each of the eight rules has its own test vector.
+**STEP 1. The store, the log and the stage.** Objects, pairs, sets, checks, actions, revisions and anchors. The stage, the mark and the object panel in Hive Brain, with documents opening in place. From the panel a person can assess a grey row, assign an owner, change a status, confirm a check and record a decision. All 29 rows of section 13 are loaded.
 
-**STEP 5. The timeline and meeting mode.**
-*Done when* a meeting's decisions appear as actions, its transcript is attached, and the slider shows the map as it was before the meeting.
+*Done when* the founder and a developer hold a meeting on all five verticals from it, open no other page and no hosted site, confirm or correct the ten seeded checks, and leave with an owner on every yellow and red row. The meeting's closing anchor is on `postfiat-wan-devnet-2`, or is shown as queued with the reason.
+
+**STEP 2. The agent tools.** `get`, `list`, `log` and `act`, with app identity, session ids, claims and live updates.
+
+*Done when* two agent sessions work on two objects, each can list what the other did, a second claim on a claimed object is refused, one agent opens the wallet row and reads its document, and each action appears on an open map within two seconds.
+
+**STEP 3. The feeds.** The sources in section 8, including the GitHub receiver, the chain probe and the NAVCoin registry.
+
+*Done when* a new commit on a pull request expires its checks with no person acting, a finished test run attaches a `test` check, the block-time `live` check attaches itself from the chain, and each registered NAVCoin appears as a row with a `live` check.
+
+**STEP 4. The score, its proof, and next actions.**
+
+*Done when* all of these hold:
+
+- The code reproduces the three numbers in section 7.3 and the three in section 13.1.
+- An expired passing check lowers the score, and a passing check on a pair raises it.
+- `superstructure-score` builds under the existing Lean checker and proves the five properties of section 7.7.
+- `superstructure_next` returns its proposals for the first map in priority order, and each of the sixteen rules has its own test vector.
+- A script that holds only an anchor and the public snapshot recomputes the public score.
+
+**STEP 5. Time and meeting mode.** The scrubber, the three strips, the comparison of two pinned revisions, play, carry-over and minutes.
+
+*Done when* a meeting's decisions appear as actions, its transcript is attached, the scrubber shows the map as it was before the meeting, and the six bars of section 6.7 are measured and met.
+
+**STEP 6. The capital markets graph.** Tickers from the Finance Hub coverage universe, with their edges to contributors, models, positions and NAVCoins. Positions with live state. Flows and cost for each vertical. Rule 16.
+
+*Done when* the Capital Markets board receives a task issued by rule 16 for a real ticker, a position shows its live state, and the map shows for each vertical its money in, its money out and its score gained for each unit of inference.
 
 **Version 1 ends here.**
 
-**STEP 6. The other four verticals, and capital markets objects** with live state.
-
-**STEP 7. Sealed private objects and public snapshots on chain.** The hash of each public snapshot goes on chain, using the message protocol's pointer, so anyone can prove what the map said on a given day.
+After version 1: private objects sealed to named wallets with the protocol's private envelope. Actions proposed by a model. Training on the exported log. More of the log on the chain, as the chain's own rows turn green.
 
 ---
 
-## 14. Out of scope for version 1
+## 15. Cost, risks and alternatives
 
-- Placing trades or moving funds.
-- A model inside the score calculation.
-- Training a model on the log. The log is shaped so that it can be done later.
-- Replacing GitHub, Task Node Docs or the task system. SuperStructure points at them.
+### 15.1 Size
+
+These are the author's estimates, in pull requests. They are not measured.
+
+| Step | Size | What drives it |
+| --- | --- | --- |
+| 0 | 1 | A search and a folder. |
+| 1 | 6 to 8 | The store, the log, the stage, the panel, wallet approval and anchors are all new. |
+| 2 | 2 to 3 | The tools sit on the agent server that exists. |
+| 3 | 5 to 6 | The GitHub receiver is new. The chain and registry probes reuse existing readers. |
+| 4 | 3 to 4 | The scoring code, the Lean package and sixteen rules. |
+| 5 | 3 to 4 | The scrubber's speed. |
+| 6 | 4 to 6 | It waits on the Pillar 9 and Pillar 10 schemas being live. |
+
+**Running cost.** A full gate is fifteen harness runs: three lanes of five. With alignment it is thirty. Scoring the source of each of the twelve assessed rows once is up to 360 runs. Confirmations are ten at the first meeting. After that there is one for each `field` run, which is about one a release, one for each proof and one for each gate.
+
+### 15.2 Is the machinery proportionate?
+
+For ten components a table would do, and Post Fiat has that table. It is `PROGRESS.md`, and it had not been written for three days when the faults of section 1.2 were found. The machinery is for the three things a table cannot hold: bridges between parts, evidence that expires, and a history that can be replayed. Its fixed cost is small: one migration, six tools and one screen.
+
+### 15.3 Risks
+
+| Risk | What limits it |
+| --- | --- |
+| The map goes stale because a feed is missed. | The daily comparison in section 8. The map shows when it last ran. |
+| Confirmation slows a team of two. | The feeds attach the common kinds. Two kinds need no confirmation. An agent under the other person's account can confirm. Rule 5 of section 9 keeps the queue in view. |
+| The score is gamed. | Section 7.5. |
+| The log is rewritten in a database the team controls. | Anchors (section 2.6). Before the first anchor nothing prevents it, and the map says so. |
+| The chain cannot take anchors. The gateway is off in the checked-in configuration, and the devnet has open faults. | Anchors queue. No other feature waits on the chain. |
+| Docs documents cannot be read by the server or by most agents. | Sources that agents work from are repository markdown or prompt documents (section 4.2). |
+| The operator gate is a list in configuration. | That is enough for version 1. Named grants cover the rest. |
+| Version 1 is wider than the previous draft. | Each step is usable alone, and STEP 1 already serves the founder's meeting. |
+| A weight or a default is wrong. | Each is a logged value. Rule versions let one snapshot be scored two ways. |
+
+### 15.4 Alternatives considered
+
+| Alternative | Why not |
+| --- | --- |
+| Keep the status sheet and the handoffs. | They are written by hand and go stale (section 1.2). They hold no evidence and nothing in them expires. |
+| GitHub issues and projects. | No evidence that expires, no pairs, no score, no wallet identity, and nowhere to put a position or a NAVCoin. |
+| The Hive boards alone. | Boards hold tasks. They do not hold the state a task is meant to change. SuperStructure feeds them. |
+| A separate repository and service. | It loses Task Node's identity, documents, tasks and agent connection, and adds a second place to sign in. |
+| The whole log on the chain now. | Private content, a write for every action, and the chain's own open faults. |
 
 ---
 
-## 15. Decisions to make
+## 16. Out of scope for version 1
 
-These are the author's choices. The founder has not ruled on them. In each, the first option is the one written above.
+- Placing trades or moving funds. This is out of scope for every version.
+- A model inside the score calculation. This is out of scope for every version.
+- Training a model on the log. The log is exported in a shape made for it (section 12.6).
+- Replacing GitHub, Task Node Docs, the task system, the Hive boards or the Finance Hub. SuperStructure points at them.
+- New tokens or new rewards.
 
-1. **Where it lives.** Inside Task Node. Or a separate repository that Task Node reads.
-2. **The points and caps in section 6, and the document bar of 80.** As written. Or the founder's own numbers.
-3. **Weights.** Every vertical equal, and every object in a vertical equal. Or verticals weighted by money at stake, and core components counted double.
-4. **Who counts as an independent reader.** Any account other than the author's, agent or person. Or a person only.
+---
+
+## 17. Defaults the founder can change
+
+None of these blocks the build. Each is in force as written until the founder changes it by a `decide` action. In each, the first option is the one written above.
+
+1. **Weights.** Every vertical 1. Or the founder's numbers from 1 to 5.
+2. **The points and caps in section 7, and the bar of 86.** As written. Or the founder's own numbers.
+3. **Where each pillar sits.** As in section 4.3. Or another placement.
+4. **Who counts as an independent reader.** A different account or a different model. Or a person only.
 5. **Who may cut `needs`, remove `core`, set grey or retire.** The owner, logged and listed for the next meeting. Or only with the founder's confirmation.
-6. **What an agent may set without a person confirming.** Red freely, yellow from green or grey, and green when no failing check is in force. Or every status change is confirmed by a person.
-7. **Default visibility.** `team`. Or `public` for everything except open security problems.
+6. **What an agent may set without a person confirming.** Red freely, yellow from green or grey, and green when a passing check is in force and no failing check is. Or every status change is confirmed by a person.
+7. **Default visibility.** `operators`. Or `public` for everything except open security problems.
 8. **Expiry ages.** `live` one day, `field` thirty days, the rest on version change only. Or other ages.
-9. **How often a public snapshot goes on chain.** Daily. Or at each meeting.
+9. **How often an anchor is written.** At every meeting and once a day. Or at every meeting only.
+10. **The line in the trading coach prompt.** Left as it is. Or reworded.
+11. **What "App Identity" means.** The connected device and its agent client. Or an identity defined in the Local App.
+
+---
+
+## Appendix A. Requirement trace
+
+Each row is something the founder's prompt asks for, where this specification answers it, and the step whose "done when" proves it.
+
+| # | The prompt asks for | Answered in | Proved at |
+| ---: | --- | --- | --- |
+| 1 | A system that is verifiable and scored: what comes after fiat. | 1, 7 | STEP 4 |
+| 2 | A way to use proofs that are beyond a person's reading. | 1, 3.2 | STEP 4 |
+| 3 | An ontology of every element, each with its verification. | 2, 4 | STEP 1 |
+| 4 | A design document scored by the harness, iterated until it scores high. | 3.1 | STEP 4 |
+| 5 | Lean verification of the core mathematical primitives. | 3.2, 7.7 | STEP 4 |
+| 6 | {A, B} as its own object, with the harness and Lean applied to it. | 2.3, 3.1, 3.2, 7.2 | STEP 1, STEP 4 |
+| 7 | A revision history that can be replayed and gone back through: a snapshot of the ontology, not git. | 2.6 | STEP 1, STEP 5 |
+| 8 | The history on a blockchain. | 2.6 | STEP 1 |
+| 9 | A history that is visual, shows relationships evolving, and holds states for verification, process doc score and pairwise score. | 6.3 | STEP 5 |
+| 10 | All of the organisation's objects, with Task Node mapping work onto contributors. | 4.1, 9 | STEP 1 |
+| 11 | History as actions by objects on objects, with the state that results. | 2.5 | STEP 1 |
+| 12 | Next actions spawned from the revision history. | 9 | STEP 4 |
+| 13 | One aggregate score of how well everything fits together, built on the bridges. | 7.1 | STEP 4 |
+| 14 | A first element that is visual, so that meetings can be held on it, with transcripts in the ontology. | 6, 2.7 | STEP 1, STEP 5 |
+| 15 | Old SuperStructure references deleted. | 4.4 | STEP 0 |
+| 16 | Post Fiat wallet definitions, contributor ontologies and wallet-based access. | 4.2, 11 | STEP 1 |
+| 17 | Task Node docs and prompts as part of the experience, and the Hive Brain as its interface, economic elements included. | 5, 6, 12 | STEP 1, STEP 6 |
+| 18 | The chain as swaps and users making them. | 12.3 | STEP 3 |
+| 19 | An economy that funds its own development, which members join for their own reasons. | 12.4, 12.5 | STEP 6 |
+| 20 | Deliverable 1: a repository, possibly inside Task Node. | 5 | STEP 0 |
+| 21 | Deliverable 2: a clear specification, with Lean and the harness applied to the product document. | The header, 3.1, 7.7 | STEP 4, and the lock |
+| 22 | Deliverable 3: a way to handle N-order complexity in development and trading. | 2.3, 9, 12 | STEP 4, STEP 6 |
+| 23 | Deliverable 4: primitives that port onto NAVCoins, users, NFTs and the message ontology. | 4.1, 4.2 | STEP 1 |
+| 24 | Capital markets as the first area, outside corporations and governments. | 12, 11 | STEP 3, STEP 6 |
+| 25 | The Finance Hub and Hyperliquid contracts as primitives; tickers linked to people; graphs that issue tasks; alpha, capital and inference in one loop. | 12.1, 12.2, rule 16 | STEP 6 |
+| 26 | An inference harness, and the basis for training a new model. | 12.4, 12.6 | STEP 6 |
+| 27 | State: the last task, the colour, whether it is actionable, who is assigned, the task ids. | 2.2 | STEP 1 |
+| 28 | An interface that feels like Minority Report: monochrome and minimal. | 6.7 | STEP 5 |
+| 29 | A score from 0 to 100 that is reproducible, tracks economic value, rises as models do more and falls as they see more. | 7, 7.6 | STEP 4 |
+| 30 | The meeting story: every vertical inside Task Node, documents opened in place, nothing hosted elsewhere, timestamps and revisions on every object. | 6, 13 | STEP 1 |
+| 31 | The wallet story: yellow, with the reason and the document; the agent can open it; it can be shared. | 13.1, 6.4, 10 | STEP 1, STEP 2 |
+| 32 | The agent story: a clear guide, actions tied to app identity and Task Node identity, changes visible in the meeting, agents aware of each other. | 10 | STEP 2 |
+| 33 | A specification that exists in the context of the codebase, whose first iteration agents can work against. | "Read against", 4.2, 14 | STEP 0 |
+
+Three of these are met only in part by version 1, and the specification says so where each is answered:
+
+- **Row 8.** The hash at the head of the log goes on the chain. The log itself stays in the database.
+- **Row 21.** The harness and Lean are applied to this document by rule. Neither has been run on this revision yet.
+- **Row 26.** The log is shaped and exported for training. No model is trained.
+
+---
+
+## Appendix B. Records and tool signatures
+
+The records, as types. The JSON schemas in `superstructure/schemas/` are written from these.
+
+```ts
+type Id = string;                       // "ss:<type>:<slug>"
+type Kind = "document_score" | "proof" | "test" | "independent_read"
+          | "replay" | "field" | "live" | "acceptance";
+
+type Actor = {
+  account_id: string;                   // Task Node identity
+  wallet: string;
+  device_id?: string;                   // app identity
+  client?: string;                      // "claude-code", "codex", ...
+  session_id?: string;
+  auth: "wallet" | "device" | "system";
+};
+
+type SsObject = {
+  id: Id; type: string; title: string; summary: string;
+  source?: Id; origin?: Id; external?: Record<string, string>;
+  vertical?: Id;
+  members?: Id[];                       // pair or set only
+  paths?: string[]; depends_on?: Id[]; core: boolean;
+  needs: Kind[];
+  conditions_required?: Partial<Record<Kind, Conditions>>;
+  visibility: "public" | "operators" | "private";
+  weight?: 1 | 2 | 3 | 4 | 5;           // vertical only
+  created_at_revision: number; changed_at_revision: number;
+  state: State;
+};
+
+type State = {
+  status: "green" | "yellow" | "red" | "grey";
+  grey_reason?: "unassessed" | "not_started" | "parked";
+  evidence: "solid" | "partial" | "hollow";      // computed
+  reason?: string; reason_check?: string;
+  owner?: Id; tasks: string[];
+  actionable: boolean;                           // computed
+  last_action_at?: string; last_checked_at?: string; last_task_at?: string;
+};
+
+type Conditions = {
+  machines?: number; height?: number; release?: string;
+  fault_injected?: string; notes?: string;
+};
+
+type Check = {
+  id: string; kind: Kind; target: Id; version: string;
+  conditions: Conditions; result: "pass" | "fail";
+  document_score?: {
+    content_sha256: string; run_group: string;
+    lanes: { model: string; runs: number; mean: number }[];
+    gate: number; alignment?: number;
+  };
+  proof?: { package: string; theorems: string[]; coverage: number; outside: string };
+  live?: { measurement: number; limit: number; unit: string };
+  evidence: string; model?: string;
+  by: Actor; at: string; confirmed_by?: Actor;
+  in_force: boolean;
+};
+
+type Action = {
+  revision: number; prev_hash: string; hash: string;
+  actor: Actor; at: string; verb: string; target: Id;
+  before: unknown; after: unknown; reason: string;
+  cost?: { usd?: number; tokens?: number };
+};
+
+type Proposal = {
+  rule: number; target: Id; verb: string;
+  expected_gain: number; triggered_by: number[];   // revisions
+};
+```
+
+The tools:
+
+```ts
+superstructure_get(id: Id, opts?: {
+  at_revision?: number;
+  include?: ("checks" | "actions" | "document")[];
+}): SsObject & {
+  checks?: Check[]; actions?: Action[];
+  document?: { content_sha256: string; markdown?: string; docs_id?: string };
+};
+
+superstructure_list(filter: {
+  vertical?: Id; type?: string; status?: string; evidence?: string;
+  owner?: Id; actionable?: boolean; at_revision?: number;
+}): SsObject[];
+
+superstructure_log(q: {
+  since_revision: number; actor?: string; target?: Id; verb?: string;
+}): Action[];
+
+superstructure_act(a: {
+  verb: string; target: Id; fields: object; reason: string;
+  cost?: { usd?: number; tokens?: number };
+  expect_revision?: number;
+}): { revision: number; hash: string };
+
+superstructure_next(q?: { for?: Id; vertical?: Id; limit?: number }): Proposal[];
+
+superstructure_score(q: {
+  scope: "public" | "operators"; at_revision?: number; rule_version?: number;
+}): {
+  score: number; coverage: [number, number];
+  element_score: number; bridge_score: number;
+  by_vertical: Record<Id, number>; rule_version: number;
+};
+```
+
+Four notes for the builder:
+
+- `expect_revision` makes an action conditional. The store refuses it with `stale_revision` if the target changed after that revision, so two agents cannot overwrite each other.
+- `include: ["document"]` returns the markdown of a repository document. For a Docs document it returns the document id and the reported hash only, because the server cannot read the text.
+- The refusals are named: `claimed_by_other`, `stale_revision`, `not_permitted`, `green_requires_passing_check`, `failing_check_in_force`, `confirmation_by_same_account`.
+- The store is four tables: objects, checks, actions and anchors. Snapshots are derived from the actions and cached.

@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://postfiat.org/schemas/superstructure/v1/common.schema.json",
+  "title": "SuperStructure Common Definitions",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^ss:[a-z0-9_]+:[a-z0-9][a-z0-9._-]*$"
+    },
+    "Kind": {
+      "type": "string",
+      "enum": [
+        "document_score",
+        "proof",
+        "test",
+        "independent_read",
+        "replay",
+        "field",
+        "live",
+        "acceptance"
+      ]
+    },
+    "ObjectType": {
+      "type": "string",
+      "enum": [
+        "vertical",
+        "component",
+        "document",
+        "change",
+        "asset",
+        "position",
+        "pair",
+        "set",
+        "repository",
+        "user",
+        "ticker",
+        "decision",
+        "meeting"
+      ]
+    },
+    "Visibility": {
+      "type": "string",
+      "enum": ["public", "operators", "private"]
+    },
+    "Status": {
+      "type": "string",
+      "enum": ["green", "yellow", "red", "grey"]
+    },
+    "GreyReason": {
+      "type": "string",
+      "enum": ["unassessed", "not_started", "parked"]
+    },
+    "Evidence": {
+      "type": "string",
+      "enum": ["solid", "partial", "hollow"]
+    },
+    "Verb": {
+      "type": "string",
+      "enum": [
+        "create",
+        "set_state",
+        "assign",
+        "attach_check",
+        "confirm",
+        "correct",
+        "expire",
+        "claim",
+        "release",
+        "open_task",
+        "close_task",
+        "decide",
+        "revise",
+        "amend",
+        "retire",
+        "anchor",
+        "note"
+      ]
+    },
+    "RefusalCode": {
+      "type": "string",
+      "enum": [
+        "claimed_by_other",
+        "stale_revision",
+        "not_permitted",
+        "green_requires_passing_check",
+        "failing_check_in_force",
+        "confirmation_by_same_account"
+      ]
+    },
+    "Actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["account_id", "wallet", "auth"],
+      "properties": {
+        "account_id": { "type": "string", "minLength": 1 },
+        "wallet": { "type": "string", "minLength": 1 },
+        "device_id": { "type": "string", "minLength": 1 },
+        "client": { "type": "string", "minLength": 1 },
+        "session_id": { "type": "string", "minLength": 1 },
+        "auth": {
+          "type": "string",
+          "enum": ["wallet", "device", "system"]
+        }
+      }
+    },
+    "Conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "machines": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 0 },
+        "release": { "type": "string", "minLength": 1 },
+        "fault_injected": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "Cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usd": { "type": "number", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

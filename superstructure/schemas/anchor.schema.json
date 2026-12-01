@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://postfiat.org/schemas/superstructure/v1/anchor.schema.json",
+  "title": "SuperStructure Anchor (pf.superstructure.anchor.v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "revision",
+    "log_head_hash",
+    "public_snapshot_hash",
+    "rule_version",
+    "at"
+  ],
+  "properties": {
+    "schema": { "const": "pf.superstructure.anchor.v1" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "log_head_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "public_snapshot_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rule_version": { "type": "integer", "minimum": 1 },
+    "at": { "type": "string", "format": "date-time" },
+    "ipfs_cid": { "type": "string", "minLength": 1 },
+    "tx_hash": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["queued", "anchored", "failed"]
+    },
+    "queue_reason": { "type": "string" }
+  }
+}

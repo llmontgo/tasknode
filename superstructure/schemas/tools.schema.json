@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://postfiat.org/schemas/superstructure/v1/tools.schema.json",
+  "title": "SuperStructure MCP Tool Signatures",
+  "$defs": {
+    "superstructure_get_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/Id" },
+        "at_revision": { "type": "integer", "minimum": 1 },
+        "include": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["checks", "actions", "document"]
+          }
+        }
+      }
+    },
+    "superstructure_get_output": {
+      "allOf": [
+        { "$ref": "object.schema.json#/$defs/SsObjectCore" },
+        {
+          "type": "object",
+          "properties": {
+            "checks": {
+              "type": "array",
+              "items": { "$ref": "check.schema.json" }
+            },
+            "actions": {
+              "type": "array",
+              "items": { "$ref": "action.schema.json" }
+            },
+            "document": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["content_sha256"],
+              "properties": {
+                "content_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "markdown": { "type": "string" },
+                "docs_id": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "superstructure_list_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vertical": { "$ref": "common.schema.json#/$defs/Id" },
+        "type": { "$ref": "common.schema.json#/$defs/ObjectType" },
+        "status": { "$ref": "common.schema.json#/$defs/Status" },
+        "evidence": { "$ref": "common.schema.json#/$defs/Evidence" },
+        "owner": { "$ref": "common.schema.json#/$defs/Id" },
+        "actionable": { "type": "boolean" },
+        "at_revision": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "superstructure_list_output": {
+      "type": "array",
+      "items": { "$ref": "object.schema.json" }
+    },
+    "superstructure_log_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["since_revision"],
+      "properties": {
+        "since_revision": { "type": "integer", "minimum": 0 },
+        "actor": { "type": "string", "minLength": 1 },
+        "target": { "$ref": "common.schema.json#/$defs/Id" },
+        "verb": { "$ref": "common.schema.json#/$defs/Verb" }
+      }
+    },
+    "superstructure_log_output": {
+      "type": "array",
+      "items": { "$ref": "action.schema.json" }
+    },
+    "superstructure_act_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "target", "fields", "reason"],
+      "properties": {
+        "verb": { "$ref": "common.schema.json#/$defs/Verb" },
+        "target": { "$ref": "common.schema.json#/$defs/Id" },
+        "fields": { "type": "object" },
+        "reason": { "type": "string" },
+        "cost": { "$ref": "common.schema.json#/$defs/Cost" },
+        "expect_revision": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "superstructure_act_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "hash"],
+      "properties": {
+        "revision": { "type": "integer", "minimum": 1 },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "superstructure_next_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "for": { "$ref": "common.schema.json#/$defs/Id" },
+        "vertical": { "$ref": "common.schema.json#/$defs/Id" },
+        "limit": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "superstructure_next_output": {
+      "type": "array",
+      "items": { "$ref": "proposal.schema.json" }
+    },
+    "superstructure_score_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope"],
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": ["public", "operators"]
+        },
+        "at_revision": { "type": "integer", "minimum": 1 },
+        "rule_version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "superstructure_score_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "score",
+        "coverage",
+        "element_score",
+        "bridge_score",
+        "by_vertical",
+        "rule_version"
+      ],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "coverage": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "integer", "minimum": 0 }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "element_score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "bridge_score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "by_vertical": {
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/Id" },
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 100 }
+        },
+        "rule_version": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

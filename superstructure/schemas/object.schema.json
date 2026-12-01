@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://postfiat.org/schemas/superstructure/v1/object.schema.json",
+  "title": "SuperStructure Object (SsObject)",
+  "allOf": [
+    { "$ref": "#/$defs/SsObjectCore" }
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "SsObjectCore": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "title",
+        "summary",
+        "core",
+        "needs",
+        "visibility",
+        "created_at_revision",
+        "changed_at_revision",
+        "state"
+      ],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/Id" },
+        "type": { "$ref": "common.schema.json#/$defs/ObjectType" },
+        "title": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string" },
+        "source": { "$ref": "common.schema.json#/$defs/Id" },
+        "origin": { "$ref": "common.schema.json#/$defs/Id" },
+        "external": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "vertical": { "$ref": "common.schema.json#/$defs/Id" },
+        "members": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/Id" }
+        },
+        "paths": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "depends_on": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/Id" }
+        },
+        "core": { "type": "boolean" },
+        "needs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/Kind" }
+        },
+        "conditions_required": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "document_score": { "$ref": "common.schema.json#/$defs/Conditions" },
+            "proof": { "$ref": "common.schema.json#/$defs/Conditions" },
+            "test": { "$ref": "common.schema.json#/$defs/Conditions" },
+            "independent_read": { "$ref": "common.schema.json#/$defs/Conditions" },
+            "replay": { "$ref": "common.schema.json#/$defs/Conditions" },
+            "field": { "$ref": "common.schema.json#/$defs/Conditions" },
+            "live": { "$ref": "common.schema.json#/$defs/Conditions" },
+            "acceptance": { "$ref": "common.schema.json#/$defs/Conditions" }
+          }
+        },
+        "visibility": { "$ref": "common.schema.json#/$defs/Visibility" },
+        "weight": {
+          "type": "integer",
+          "enum": [1, 2, 3, 4, 5]
+        },
+        "created_at_revision": { "type": "integer", "minimum": 1 },
+        "changed_at_revision": { "type": "integer", "minimum": 1 },
+        "state": { "$ref": "#/$defs/State" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "pair" } } },
+          "then": {
+            "required": ["members"],
+            "properties": { "members": { "minItems": 2, "maxItems": 2 } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "set" } } },
+          "then": {
+            "required": ["members"],
+            "properties": { "members": { "minItems": 3 } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "not": { "enum": ["pair", "set"] } } }
+          },
+          "then": {
+            "not": { "required": ["members"] }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "not": { "const": "vertical" } } }
+          },
+          "then": {
+            "not": { "required": ["weight"] }
+          }
+        }
+      ]
+    },
+    "State": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "evidence", "tasks", "actionable"],
+      "properties": {
+        "status": { "$ref": "common.schema.json#/$defs/Status" },
+        "grey_reason": { "$ref": "common.schema.json#/$defs/GreyReason" },
+        "evidence": { "$ref": "common.schema.json#/$defs/Evidence" },
+        "reason": { "type": "string" },
+        "reason_check": { "type": "string", "minLength": 1 },
+        "owner": { "$ref": "common.schema.json#/$defs/Id" },
+        "tasks": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "actionable": { "type": "boolean" },
+        "last_action_at": { "type": "string", "format": "date-time" },
+        "last_checked_at": { "type": "string", "format": "date-time" },
+        "last_task_at": { "type": "string", "format": "date-time" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["yellow", "red"] } } },
+          "then": {
+            "required": ["reason"],
+            "properties": { "reason": { "type": "string", "minLength": 1 } }
+          }
+        },
+        {
+          "if": { "properties": { "status": { "const": "grey" } } },
+          "then": { "required": ["grey_reason"] },
+          "else": { "not": { "required": ["grey_reason"] } }
+        }
+      ]
+    }
+  }
+}

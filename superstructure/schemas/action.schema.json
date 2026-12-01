@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://postfiat.org/schemas/superstructure/v1/action.schema.json",
+  "title": "SuperStructure Action",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision",
+    "prev_hash",
+    "hash",
+    "actor",
+    "at",
+    "verb",
+    "target",
+    "before",
+    "after",
+    "reason"
+  ],
+  "properties": {
+    "revision": { "type": "integer", "minimum": 1 },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "actor": { "$ref": "common.schema.json#/$defs/Actor" },
+    "at": { "type": "string", "format": "date-time" },
+    "verb": { "$ref": "common.schema.json#/$defs/Verb" },
+    "target": { "$ref": "common.schema.json#/$defs/Id" },
+    "before": {},
+    "after": {},
+    "reason": { "type": "string" },
+    "cost": { "$ref": "common.schema.json#/$defs/Cost" }
+  }
+}

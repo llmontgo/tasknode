@@ -1,0 +1,354 @@
+# SuperStructure component-to-code path registry (SPEC.md sections 2.1, 3.2, 3.5).
+# Each component maps to its repository, code paths, and test paths.
+# Changes to this file merged on main are recorded in the log as `amend` actions.
+
+version = 1
+
+# --- Vertical 2: The Layer 1 (assessed rows, section 13.1) ---
+
+[components."ss:component:l1-issuer-key-off-validators"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "deployments/",
+  "ops/devnet-2/",
+  "systemd/",
+  "crates/node/src/validator_signer.rs",
+  "crates/node/src/validator_signer_guard.rs",
+]
+tests = [
+  "crates/node/tests/validator_signer_process.rs",
+]
+
+[components."ss:component:l1-validator-block-production"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/node/src/validator_loop.rs",
+  "crates/node/src/block_finality.rs",
+  "crates/node/src/consensus_v2_finality.rs",
+  "crates/node/src/consensus_v2_store.rs",
+  "crates/consensus_cobalt/src/",
+]
+tests = [
+  "crates/node/src/validator_loop_tests.rs",
+  "crates/node/src/consensus_v2_delayed_certificate_tests.rs",
+  "crates/node/tests/large_validator_chains.rs",
+  "crates/consensus_cobalt/src/tests.rs",
+]
+
+[components."ss:component:l1-wallet-proxy"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "wallet-proxy/",
+  "crates/node/src/rpc_http_edge.rs",
+  "crates/node/src/rpc_dispatch.rs",
+]
+tests = [
+  "wallet-proxy/run_tests.js",
+  "crates/node/tests/fastpay_default_rpc.rs",
+  "crates/node/tests/replica_read_equivalence.rs",
+]
+
+[components."ss:component:l1-skip-dead-proposer"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/node/src/validator_loop.rs",
+  "crates/node/src/block_finality.rs",
+  "crates/node/src/consensus_v2_finality.rs",
+  "crates/node/src/consensus_v2_store.rs",
+  "crates/node/src/finality_view_recovery.rs",
+  "crates/node/src/node_types_block_vote_timing.rs",
+  "crates/consensus_cobalt/src/rbc_abba_mvba.rs",
+]
+tests = [
+  "crates/node/src/validator_loop_tests.rs",
+  "crates/node/tests/large_validator_chains.rs",
+]
+
+[components."ss:component:l1-live-block-time"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/node/src/validator_loop.rs",
+  "crates/node/src/node_types_block_vote_timing.rs",
+  "crates/node/src/transport_runtime.rs",
+  "crates/node/src/storage_commit.rs",
+]
+tests = [
+  "crates/node/src/validator_loop_tests.rs",
+  "crates/node/src/transport_runtime_tests.rs",
+]
+
+[components."ss:component:l1-governance-quorum"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/node/src/governance.rs",
+  "crates/node/src/state_commitment_governance.rs",
+  "crates/consensus_cobalt/src/trust_graph_governance.rs",
+]
+tests = [
+  "crates/node/src/tests/governance_bft_quorum.rs",
+  "crates/execution/src/bridge_governance_execution_tests.rs",
+]
+
+[components."ss:component:l1-supply-100b"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/types/src/core_chain.rs",
+  "crates/types/src/ledger_assets.rs",
+  "crates/execution/src/issued_asset_ledger_helpers.rs",
+  "crates/node/src/lifecycle_queries.rs",
+  "crates/node/src/storage_commit.rs",
+]
+tests = [
+  "crates/node/src/tests/genesis_native_supply_100b_tests.rs",
+  "crates/execution/src/core_asset_execution_tests.rs",
+  "crates/types/src/tests.rs",
+  "wallet-proxy/test_large_supply_json_exactness.js",
+  "wallet-extension/lib/units.test.mjs",
+]
+
+[components."ss:component:l1-separate-signer"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/node/src/validator_signer.rs",
+  "crates/node/src/validator_signer_guard.rs",
+  "crates/node/src/validator_signer_guard/",
+]
+tests = [
+  "crates/node/tests/validator_signer_process.rs",
+  "crates/node/tests/validator_signer_six_chain.rs",
+  "crates/node/tests/validator_signer_two_user_units_process.rs",
+]
+
+[components."ss:component:l1-genesis-identity"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/types/src/genesis_registry.rs",
+  "crates/node/src/state_commitment.rs",
+  "crates/types/src/core_chain.rs",
+]
+tests = [
+  "crates/types/src/genesis_registry_tests.rs",
+]
+
+[components."ss:component:l1-signature-scheme"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/crypto_provider/src/lib.rs",
+  "crates/crypto_provider/src/address.rs",
+  "crates/types/src/pq_address.rs",
+]
+tests = [
+  "crates/types/src/tests.rs",
+]
+
+[components."ss:component:l1-wallet"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "wallet-web/",
+  "wallet-extension/",
+  "crates/wallet_wasm/src/",
+]
+tests = [
+  "crates/wallet_wasm/src/b23_signing_tests.rs",
+  "crates/wallet_wasm/src/w3_signing_tests.rs",
+  "crates/node/tests/wallet_test_vector_redaction.rs",
+]
+
+# --- Vertical 2: The Layer 1 (grey rows, section 13.2) ---
+
+[components."ss:component:pillar-02-message-protocol"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "proto/postfiat/message/",
+  "crates/node/src/fastpay_rpc_v2.rs",
+  "crates/node/src/fastpay_committee_prepare.rs",
+  "crates/node/src/fastpay_recovery_node.rs",
+  "crates/execution/src/owned_transfer.rs",
+]
+tests = [
+  "crates/execution/src/fastpay_certificate_bound_tests.rs",
+  "crates/execution/src/fastpay_recovery_v2_tests.rs",
+  "crates/node/tests/fastpay_default_rpc.rs",
+]
+
+[components."ss:component:pillar-03-validator-program"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/node/src/validator_uptime.rs",
+  "crates/node/src/operator_attestations.rs",
+  "crates/consensus_cobalt/src/validator_admission_policy.rs",
+  "crates/consensus_cobalt/src/validator_entry_profile.rs",
+]
+tests = [
+  "crates/consensus_cobalt/src/validator_entry_profile_tests.rs",
+]
+
+[components."ss:component:pillar-04-nft-system"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "proto/postfiat/nft/",
+  "crates/execution/src/nft_escrow_asset_execution.rs",
+  "crates/execution/src/nft_escrow_asset_state.rs",
+  "crates/wallet_wasm/src/nft_signing.rs",
+]
+tests = [
+  "crates/wallet_wasm/src/w3_signing_tests.rs",
+]
+
+[components."ss:component:pillar-05-local-app"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "wallet-web/",
+  "crates/node/src/bin/pftl_pq_walletd.rs",
+  "crates/node/src/pq_payment_actions.rs",
+]
+tests = [
+  "crates/node/tests/private_actions_contract.rs",
+]
+
+[components."ss:component:l1-private-transactions"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/privacy/src/",
+  "crates/privacy_orchard/",
+  "crates/privacy_binius/",
+  "crates/node/src/private_action_admission.rs",
+  "crates/node/src/private_action_rpc.rs",
+]
+tests = [
+  "crates/node/tests/private_actions_contract.rs",
+  "crates/node/tests/private_actions_gateway.rs",
+]
+
+[components."ss:component:l1-swaps"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/fastswap_model/src/",
+  "crates/execution/src/fastswap.rs",
+  "crates/node/src/fastswap_service.rs",
+  "crates/node/src/pftl_swap_service.rs",
+]
+tests = [
+  "crates/node/tests/fastswap_local_six.rs",
+  "crates/node/tests/atomic_swap_local_six.rs",
+  "crates/execution/src/swap_settlement_execution_tests.rs",
+]
+
+# --- Vertical 1: NAVCoins and trading profit and loss (grey rows, section 13.2) ---
+
+[components."ss:component:pillar-07-navcoin-fees-sdk"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/nav_reserve_protocol/src/",
+  "crates/execution/src/nav_vault_asset_execution.rs",
+  "crates/execution/src/market_policy.rs",
+  "crates/rpc_sdk/",
+]
+tests = [
+  "crates/execution/src/navcoin_vault_safety_tests.rs",
+  "crates/execution/src/market_nav_execution_tests.rs",
+]
+
+[components."ss:component:pillar-08-onchain-identity"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/wallet_wasm/src/identity_signing.rs",
+  "crates/wallet_wasm/src/pillar78_builders.rs",
+]
+tests = [
+  "crates/wallet_wasm/src/w3_signing_tests.rs",
+]
+
+[components."ss:component:pillar-09-finance-hub"]
+repo = "postfiatorg/tasknode"
+paths = [
+  "src/features/research/",
+  "server/repositories/research-gateway.js",
+]
+tests = [
+  "scripts/finance-hub-route-smoke.mjs",
+]
+
+[components."ss:component:hyperliquid-navcoin-fx-fix"]
+repo = "postfiatorg/postfiatl1v2"
+paths = [
+  "crates/types/src/fx_fix_types.rs",
+  "crates/execution/src/nav_vault_asset_execution.rs",
+  "crates/bridge/src/",
+]
+tests = [
+  "crates/execution/src/fx_fix_execution_tests.rs",
+  "crates/bridge/src/pftl_uniswap_tests.rs",
+]
+
+# --- Vertical 3: The Task Node and SuperStructure (grey rows, section 13.2) ---
+
+[components."ss:component:pillar-01-hive-governance"]
+repo = "postfiatorg/tasknode"
+paths = [
+  "server/hive-governance-engine.js",
+  "server/hive-governance-routes.js",
+  "server/hive-governance-runtime.js",
+  "src/features/hive/HiveGovernanceView.jsx",
+]
+tests = [
+  "scripts/hive-governance.test.mjs",
+]
+
+[components."ss:component:pillar-06-hive-identity"]
+repo = "postfiatorg/tasknode"
+paths = [
+  "src/features/identity/",
+  "server/repositories/identity-approvals.js",
+  "server/repositories/identity-provider-resolvers.js",
+]
+tests = [
+  "scripts/nostr-signing-guard.test.mjs",
+  "scripts/signing-guard-server-challenges.test.mjs",
+]
+
+[components."ss:component:pillar-10-information-hive-mind"]
+repo = "postfiatorg/tasknode"
+paths = [
+  "src/features/hive/",
+  "server/repositories/network-task-profile.js",
+  "server/repositories/network-task-eligibility.js",
+]
+tests = [
+  "scripts/hive-group-smoke.mjs",
+]
+
+[components."ss:component:task-node"]
+repo = "postfiatorg/tasknode"
+paths = [
+  "server/",
+  "src/",
+  "shared/",
+]
+tests = [
+  "scripts/route-auth-policy-smoke.mjs",
+  "scripts/request-validation-smoke.mjs",
+]
+
+[components."ss:component:superstructure"]
+repo = "postfiatorg/tasknode"
+paths = [
+  "superstructure/",
+]
+tests = [
+  "superstructure/step0.test.mjs",
+]
+
+# --- Vertical 4: The GoodAlexander X account ---
+
+[components."ss:component:goodalexander-x-account"]
+repo = "none"
+paths = []
+tests = []
+
+# --- Vertical 5: Affiliate profit and loss from trade recommendations ---
+
+[components."ss:component:trade-recommendations"]
+repo = "none"
+paths = []
+tests = []

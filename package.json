@@ -217,7 +217,7 @@
     "ripple-binary-codec": "^2.7.0",
     "ripple-keypairs": "^2.0.0",
     "sharp": "^0.35.5",
-    "ws": "^8.21.3",
+    "ws": "^8.23.1",
     "xrpl": "^4.6.0"
   },
   "devDependencies": {
@@ -232,10 +232,12 @@
   "overrides": {
     "@babel/core": "7.29.7",
     "brace-expansion": "1.1.21",
+    "cross-spawn": "7.1.2",
     "esbuild": "0.28.2",
     "flatted": "3.4.4",
     "js-yaml": "4.3.2",
     "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
+    "ws": "$ws",
     "zod": "4.6.7"
   }
 }
